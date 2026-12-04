@@ -385,6 +385,11 @@ export async function getAPI(
 ): Promise<any> {
   const file_name = api.replace(/\//g, '_')
 
+  // an entry without a positive lifetime would never expire
+  if (!Number.isFinite(lifetime) || lifetime <= 0) {
+    lifetime = 6 * 60
+  }
+
   // Read the cache straight from disk (no self-HTTP roundtrip).
   const cached = use_cache ? readApiCacheFile(file_name) : null
 
@@ -417,7 +422,7 @@ async function downloadFile(
   temporary_folder: string,
   file_path: string,
   folder: string,
-): Promise<any> {
+): Promise<boolean> {
   // if endpoint has no http(s):// prefix, prepend the CMS endpoint
   const endpoint = file_path.startsWith('http')
     ? file_path
@@ -436,7 +441,7 @@ async function downloadFile(
     return false
   }
 
-  await writeBuffer(target, content)
+  return writeBuffer(target, content)
 }
 
 // rebuild the cache for all sites
@@ -641,7 +646,7 @@ async function fetchForSite(
             downloadFile(temporary_folder, file.url, folder).then(r =>
               results.push({
                 name: `${key.slice(0, -1)}::${file.file_name}`,
-                success: r !== null,
+                success: r === true,
               }),
             ),
           ),

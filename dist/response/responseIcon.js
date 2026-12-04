@@ -10,11 +10,19 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 const DEFAULT_SIZE = 320;
 const DEFAULT_BG = '#37444d';
 const DEFAULT_ICON_COLOR = '#ffffff';
-function normalizeColor(value) {
-    if (/^[0-9a-fA-F]{3,8}$/.test(value)) {
-        return `#${value}`;
+// Colours are written into SVG markup: accept hex values and plain colour
+// names only, everything else falls back to the default.
+function normalizeColor(value, fallback) {
+    if (!value) {
+        return fallback;
     }
-    return value;
+    if (/^#?([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(value)) {
+        return value.startsWith('#') ? value : `#${value}`;
+    }
+    if (/^[a-zA-Z]{1,32}$/.test(value)) {
+        return value;
+    }
+    return fallback;
 }
 /**
  * Route-handler helper that renders an SVG icon component to a PNG image.
@@ -32,12 +40,16 @@ function normalizeColor(value) {
  */
 export default function responseIcon(id, req, sharp, iconMap, fallback) {
     return __awaiter(this, void 0, void 0, function* () {
-        var _a;
+        var _a, _b;
         const { searchParams } = new URL(req.url);
-        const size = Math.min(Math.max(parseInt(searchParams.get('size') || String(DEFAULT_SIZE)), 16), 1024);
-        const bg = normalizeColor(searchParams.get('bg') || DEFAULT_BG);
-        const color = normalizeColor(searchParams.get('color') || DEFAULT_ICON_COLOR);
-        const Icon = (_a = iconMap[id]) !== null && _a !== void 0 ? _a : fallback;
+        const requested_size = parseInt((_a = searchParams.get('size')) !== null && _a !== void 0 ? _a : '', 10);
+        const size = Math.min(Math.max(Number.isFinite(requested_size) ? requested_size : DEFAULT_SIZE, 16), 1024);
+        const bg = normalizeColor(searchParams.get('bg'), DEFAULT_BG);
+        const color = normalizeColor(searchParams.get('color'), DEFAULT_ICON_COLOR);
+        // own keys only, so `constructor` and friends never resolve to a component
+        const Icon = (_b = (Object.prototype.hasOwnProperty.call(iconMap, id)
+            ? iconMap[id]
+            : undefined)) !== null && _b !== void 0 ? _b : fallback;
         if (!Icon) {
             return new Response(null, { status: 404 });
         }

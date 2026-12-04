@@ -3,6 +3,21 @@ import fs from 'fs'
 import path from 'path'
 import type Sharp from 'sharp'
 
+// upper limit of cached sizes per image, further sizes are rendered but not stored
+const max_derivatives = 64
+
+async function canStoreDerivative(cache_dir: string, base: string) {
+  try {
+    const entries = await fs.promises.readdir(cache_dir)
+    return (
+      entries.filter(entry => entry.startsWith(`${base}_`)).length <
+      max_derivatives
+    )
+  } catch {
+    return false
+  }
+}
+
 export default async function getProcessedImageData(
   site_id: string = 'default',
   sharp: typeof Sharp | null,
@@ -46,7 +61,9 @@ export default async function getProcessedImageData(
       .jpeg({ quality })
       .toBuffer()
 
-    fs.writeFile(cache_path, new Uint8Array(data), () => void 0)
+    if (await canStoreDerivative(cache_dir, base)) {
+      fs.writeFile(cache_path, new Uint8Array(data), () => void 0)
+    }
 
     return data
   } catch {

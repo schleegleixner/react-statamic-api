@@ -8,7 +8,19 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 import fs from 'fs';
-import { getCachedFilePath } from '../utils/filesystem';
+import { getCachedFilePath, isInsideCache, isSafeSegment, isSafeSiteId, } from '../utils/filesystem';
+// everything the cache holds as JSON; files (images, source) are not served here
+const content_types = [
+    'content',
+    'collection',
+    'taxonomy',
+    'global',
+    'navigation',
+    'api',
+    'data',
+];
+// `folder` and `id` are optional: booleans and '' mean "not set"
+const isValidPart = (value) => typeof value === 'boolean' || value === '' || isSafeSegment(value);
 const parseBooleanOrString = (value) => {
     if (value === null) {
         return '';
@@ -24,6 +36,14 @@ export default function responseContent(req) {
         const folder = parseBooleanOrString(searchParams.get('folder'));
         const id = parseBooleanOrString(searchParams.get('id'));
         const ignore_stale = searchParams.get('ignore_stale') === 'true';
+        // request parameters end up in a file path: only plain names of known types
+        if (!isSafeSiteId(site_id) ||
+            !content_types.includes(content_type) ||
+            !isValidPart(folder) ||
+            !isValidPart(id) ||
+            !isInsideCache(getCachedFilePath(site_id, content_type, folder, id), site_id, content_type)) {
+            return new Response(null, { status: 404 });
+        }
         try {
             const json_data = getFileContent(site_id, content_type, folder, id);
             if (!json_data) {

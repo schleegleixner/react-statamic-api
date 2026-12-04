@@ -13825,13 +13825,12 @@ function getCachePath(site_id = null, content_type = "content", folder = false, 
   if (site_id === false) {
     site_id = null;
   }
-  const path5 = [
+  return [
     getCacheRootPath(site_id ?? default_site_id),
     content_type,
     folder,
     filename
   ].filter(Boolean).join("/");
-  return path5;
 }
 function getCachedFilePath(site_id = "default", content_type = "content", folder = false, id) {
   return getCachePath(
@@ -20797,7 +20796,7 @@ async function downloadFile(temporary_folder, file_path, folder) {
   if (!content) {
     return false;
   }
-  await writeBuffer(target, content);
+  return writeBuffer(target, content);
 }
 async function rebuildCache(sites, release = {}) {
   if (!sites || sites.length === 0) {
@@ -20953,7 +20952,7 @@ async function fetchForSite(temporary_folder, site_id, changes) {
           () => downloadFile(temporary_folder, file.url, folder).then(
             (r) => results.push({
               name: `${key.slice(0, -1)}::${file.file_name}`,
-              success: r !== null
+              success: r === true
             })
           )
         )

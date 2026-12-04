@@ -8,21 +8,28 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 import getProcessedImageData from '../server/getProcessedImageData';
+import { isSafeSegment, isSafeSiteId } from '../utils/filesystem';
+const max_dimension = 4096;
+// parse a numeric query parameter and keep it within sane bounds
+function clampParam(value, min, max) {
+    const parsed = Math.round(Number(value));
+    if (value === null || value === '' || !Number.isFinite(parsed)) {
+        return undefined;
+    }
+    return Math.min(Math.max(parsed, min), max);
+}
 export default function responseImage(name, req, sharp) {
     return __awaiter(this, void 0, void 0, function* () {
-        var _a, _b, _c, _d;
+        var _a, _b, _c;
         const { searchParams } = new URL(req.url);
         const site_id = searchParams.get('site_id') || 'default';
-        const w = (_a = searchParams.get('w')) !== null && _a !== void 0 ? _a : '1200';
-        const h = (_b = searchParams.get('h')) !== null && _b !== void 0 ? _b : undefined;
-        const q = (_c = searchParams.get('q')) !== null && _c !== void 0 ? _c : '75';
-        const width = +w; // ensure width is a number
-        const height = h !== undefined ? +h : undefined; // ensure height is a number or undefined
-        const quality = +q; // ensure quality is a number
+        const width = (_a = clampParam(searchParams.get('w'), 1, max_dimension)) !== null && _a !== void 0 ? _a : 1200;
+        const height = clampParam(searchParams.get('h'), 1, max_dimension);
+        const quality = (_b = clampParam(searchParams.get('q'), 1, 100)) !== null && _b !== void 0 ? _b : 75;
         const file_name = Array.isArray(name)
-            ? ((_d = name[0]) !== null && _d !== void 0 ? _d : null)
+            ? ((_c = name[0]) !== null && _c !== void 0 ? _c : null)
             : name; // ensure name is string
-        if (!file_name) {
+        if (!isSafeSegment(file_name) || !isSafeSiteId(site_id)) {
             return new Response(null, {
                 status: 404,
             });

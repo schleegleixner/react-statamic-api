@@ -1,4 +1,22 @@
 import getProcessedImageData from '../server/getProcessedImageData'
+import { isSafeSegment, isSafeSiteId } from '../utils/filesystem'
+
+const max_dimension = 4096
+
+// parse a numeric query parameter and keep it within sane bounds
+function clampParam(
+  value: string | null,
+  min: number,
+  max: number,
+): number | undefined {
+  const parsed = Math.round(Number(value))
+
+  if (value === null || value === '' || !Number.isFinite(parsed)) {
+    return undefined
+  }
+
+  return Math.min(Math.max(parsed, min), max)
+}
 
 export default async function responseImage(
   name: string,
@@ -7,19 +25,15 @@ export default async function responseImage(
 ): Promise<Response> {
   const { searchParams } = new URL(req.url)
   const site_id = searchParams.get('site_id') || 'default'
-  const w = searchParams.get('w') ?? '1200'
-  const h = searchParams.get('h') ?? undefined
-  const q = searchParams.get('q') ?? '75'
-
-  const width = +w // ensure width is a number
-  const height = h !== undefined ? +h : undefined // ensure height is a number or undefined
-  const quality = +q // ensure quality is a number
+  const width = clampParam(searchParams.get('w'), 1, max_dimension) ?? 1200
+  const height = clampParam(searchParams.get('h'), 1, max_dimension)
+  const quality = clampParam(searchParams.get('q'), 1, 100) ?? 75
 
   const file_name: string | null = Array.isArray(name)
     ? (name[0] ?? null)
     : name // ensure name is string
 
-  if (!file_name) {
+  if (!isSafeSegment(file_name) || !isSafeSiteId(site_id)) {
     return new Response(null, {
       status: 404,
     })

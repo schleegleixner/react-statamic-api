@@ -1,7 +1,50 @@
 import fs from 'fs'
+import path from 'path'
 
 const cache_folder = 'cache'
 const default_site_id = 'default'
+
+// folders below the cache root that are internal and never a site
+const reserved_site_ids = ['versions', 'logs']
+const temporary_prefix = 'temp-'
+
+// A single path segment taken from a request: no separators, no traversal.
+export function isSafeSegment(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value !== '' &&
+    value.length <= 255 &&
+    value !== '.' &&
+    value !== '..' &&
+    !/[/\\\0]/.test(value)
+  )
+}
+
+// Site id taken from a request: a plain name that is no internal folder.
+export function isSafeSiteId(value: unknown): value is string {
+  return (
+    isSafeSegment(value) &&
+    /^[\w-]+$/.test(value) &&
+    !reserved_site_ids.includes(value) &&
+    !value.startsWith(temporary_prefix)
+  )
+}
+
+// Second line of defense: the built path must stay below the given cache
+// folder. Compared lexically on purpose, site folders are symlinks.
+export function isInsideCache(
+  file_path: string,
+  ...folder: (string | boolean | null | undefined)[]
+): boolean {
+  const root = path.resolve(
+    process.cwd(),
+    cache_folder,
+    ...folder.filter(isSafeSegment),
+  )
+  const target = path.resolve(file_path)
+
+  return target.startsWith(root + path.sep)
+}
 
 export function getCacheRootPath(site_id?: string | boolean | undefined) {
   return [process.cwd(), cache_folder, site_id].filter(Boolean).join('/')
@@ -139,7 +182,7 @@ export function getCachePath(
     site_id = null
   }
 
-  const path = [
+  return [
     getCacheRootPath(site_id ?? default_site_id),
     content_type,
     folder,
@@ -147,8 +190,6 @@ export function getCachePath(
   ]
     .filter(Boolean)
     .join('/')
-
-  return path
 }
 
 export function getCachedFilePath(

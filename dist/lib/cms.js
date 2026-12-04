@@ -220,6 +220,10 @@ function createPopulatedNavigation(temporary_folder_1, handle_1) {
 export function getAPI(api_1) {
     return __awaiter(this, arguments, void 0, function* (api, use_cache = true, lifetime = 6 * 60) {
         const file_name = api.replace(/\//g, '_');
+        // an entry without a positive lifetime would never expire
+        if (!Number.isFinite(lifetime) || lifetime <= 0) {
+            lifetime = 6 * 60;
+        }
         // Read the cache straight from disk (no self-HTTP roundtrip).
         const cached = use_cache ? readApiCacheFile(file_name) : null;
         // Fresh cache hit: serve immediately. Bare files (e.g. externally written
@@ -257,7 +261,7 @@ function downloadFile(temporary_folder, file_path, folder) {
         if (!content) {
             return false;
         }
-        yield writeBuffer(target, content);
+        return writeBuffer(target, content);
     });
 }
 // rebuild the cache for all sites
@@ -361,7 +365,7 @@ function fetchForSite(temporary_folder, site_id, changes) {
                 .filter((file) => needsTransfer(changes, key, file.file_name, getCachePath(temporary_folder, folder, fileNameFromPath(file.url))))
                 .forEach((file) => tasks_files.push(limit(() => downloadFile(temporary_folder, file.url, folder).then(r => results.push({
                 name: `${key.slice(0, -1)}::${file.file_name}`,
-                success: r !== null,
+                success: r === true,
             })))));
         });
         // eslint-disable-next-line no-console

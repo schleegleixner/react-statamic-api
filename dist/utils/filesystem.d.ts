@@ -1,3 +1,6 @@
+export declare function isSafeSegment(value: unknown): value is string;
+export declare function isSafeSiteId(value: unknown): value is string;
+export declare function isInsideCache(file_path: string, ...folder: (string | boolean | null | undefined)[]): boolean;
 export declare function getCacheRootPath(site_id?: string | boolean | undefined): string;
 export declare function ensureCacheFolder(site_id?: string): string;
 export declare function removePath(target: string): void;

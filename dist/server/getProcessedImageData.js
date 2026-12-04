@@ -10,6 +10,20 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import { getCachePath } from '../utils/filesystem';
 import fs from 'fs';
 import path from 'path';
+// upper limit of cached sizes per image, further sizes are rendered but not stored
+const max_derivatives = 64;
+function canStoreDerivative(cache_dir, base) {
+    return __awaiter(this, void 0, void 0, function* () {
+        try {
+            const entries = yield fs.promises.readdir(cache_dir);
+            return (entries.filter(entry => entry.startsWith(`${base}_`)).length <
+                max_derivatives);
+        }
+        catch (_a) {
+            return false;
+        }
+    });
+}
 export default function getProcessedImageData() {
     return __awaiter(this, arguments, void 0, function* (site_id = 'default', sharp, file_name, width, height = null, quality = 80) {
         if (typeof window !== 'undefined') {
@@ -40,7 +54,9 @@ export default function getProcessedImageData() {
                 .resize(width, height)
                 .jpeg({ quality })
                 .toBuffer();
-            fs.writeFile(cache_path, new Uint8Array(data), () => void 0);
+            if (yield canStoreDerivative(cache_dir, base)) {
+                fs.writeFile(cache_path, new Uint8Array(data), () => void 0);
+            }
             return data;
         }
         catch (_b) {

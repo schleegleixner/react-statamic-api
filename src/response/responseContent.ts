@@ -1,5 +1,25 @@
 import fs from 'fs'
-import { getCachedFilePath } from '../utils/filesystem'
+import {
+  getCachedFilePath,
+  isInsideCache,
+  isSafeSegment,
+  isSafeSiteId,
+} from '../utils/filesystem'
+
+// everything the cache holds as JSON; files (images, source) are not served here
+const content_types = [
+  'content',
+  'collection',
+  'taxonomy',
+  'global',
+  'navigation',
+  'api',
+  'data',
+]
+
+// `folder` and `id` are optional: booleans and '' mean "not set"
+const isValidPart = (value: boolean | string): boolean =>
+  typeof value === 'boolean' || value === '' || isSafeSegment(value)
 
 const parseBooleanOrString = (value: string | null): boolean | string => {
   if (value === null) {
@@ -16,6 +36,21 @@ export default async function responseContent(req: Request): Promise<Response> {
   const folder = parseBooleanOrString(searchParams.get('folder'))
   const id = parseBooleanOrString(searchParams.get('id'))
   const ignore_stale = searchParams.get('ignore_stale') === 'true'
+
+  // request parameters end up in a file path: only plain names of known types
+  if (
+    !isSafeSiteId(site_id) ||
+    !content_types.includes(content_type) ||
+    !isValidPart(folder) ||
+    !isValidPart(id) ||
+    !isInsideCache(
+      getCachedFilePath(site_id, content_type, folder, id),
+      site_id,
+      content_type,
+    )
+  ) {
+    return new Response(null, { status: 404 })
+  }
 
   try {
     const json_data = getFileContent(site_id, content_type, folder, id)
@@ -38,7 +73,12 @@ export default async function responseContent(req: Request): Promise<Response> {
   }
 }
 
-export function getFileContent(site_id: string, content_type: string, folder: string | boolean, id: string | number | boolean) {
+export function getFileContent(
+  site_id: string,
+  content_type: string,
+  folder: string | boolean,
+  id: string | number | boolean,
+) {
   try {
     const cache_path = getCachedFilePath(site_id, content_type, folder, id)
 

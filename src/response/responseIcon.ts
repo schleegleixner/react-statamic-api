@@ -6,11 +6,19 @@ const DEFAULT_ICON_COLOR = '#ffffff'
 
 type IconComponent = (props: Record<string, unknown>) => React.ReactElement
 
-function normalizeColor(value: string): string {
-  if (/^[0-9a-fA-F]{3,8}$/.test(value)) {
-    return `#${value}`
+// Colours are written into SVG markup: accept hex values and plain colour
+// names only, everything else falls back to the default.
+function normalizeColor(value: string | null, fallback: string): string {
+  if (!value) {
+    return fallback
   }
-  return value
+  if (/^#?([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(value)) {
+    return value.startsWith('#') ? value : `#${value}`
+  }
+  if (/^[a-zA-Z]{1,32}$/.test(value)) {
+    return value
+  }
+  return fallback
 }
 
 /**
@@ -36,16 +44,22 @@ export default async function responseIcon(
 ): Promise<Response> {
   const { searchParams } = new URL(req.url)
 
+  const requested_size = parseInt(searchParams.get('size') ?? '', 10)
   const size = Math.min(
-    Math.max(parseInt(searchParams.get('size') || String(DEFAULT_SIZE)), 16),
+    Math.max(
+      Number.isFinite(requested_size) ? requested_size : DEFAULT_SIZE,
+      16,
+    ),
     1024,
   )
-  const bg = normalizeColor(searchParams.get('bg') || DEFAULT_BG)
-  const color = normalizeColor(
-    searchParams.get('color') || DEFAULT_ICON_COLOR,
-  )
+  const bg = normalizeColor(searchParams.get('bg'), DEFAULT_BG)
+  const color = normalizeColor(searchParams.get('color'), DEFAULT_ICON_COLOR)
 
-  const Icon = iconMap[id] ?? fallback
+  // own keys only, so `constructor` and friends never resolve to a component
+  const Icon =
+    (Object.prototype.hasOwnProperty.call(iconMap, id)
+      ? iconMap[id]
+      : undefined) ?? fallback
   if (!Icon) {
     return new Response(null, { status: 404 })
   }

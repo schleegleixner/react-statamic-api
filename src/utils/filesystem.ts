@@ -121,25 +121,42 @@ export async function moveTemporaryFolder(
 
   try {
     if (supportsSymlinks()) {
-      const timestamp = Math.floor(Date.now() / 1000)
       const versions_path = getVersionsPath(site_id)
+      const now = Math.floor(Date.now() / 1000)
+      // never reuse a folder: the live link may still point at it
+      let timestamp = `${now}`
+      for (let i = 1; fs.existsSync(`${versions_path}/${timestamp}`); i++) {
+        timestamp = `${now}-${i}`
+      }
       const version_path = `${versions_path}/${timestamp}`
 
-      // create versioned directory
-      fs.mkdirSync(version_path, { recursive: true })
+      fs.mkdirSync(versions_path, { recursive: true })
 
-      // copy temp content to versioned folder
-      fs.cpSync(temp_path, version_path, { recursive: true, force: true })
+      try {
+        // same filesystem: the temp folder becomes the version in one step
+        fs.renameSync(temp_path, version_path)
+      } catch {
+        fs.cpSync(temp_path, version_path, { recursive: true, force: true })
+        fs.rmSync(temp_path, { recursive: true, force: true })
+      }
 
-      // remove temp folder
-      fs.rmSync(temp_path, { recursive: true, force: true })
-
-      // remove existing site_path (symlink or folder)
-      removePath(site_path)
-
-      // create symlink: site_path → versions/{site_id}/{timestamp}
+      // Swap the link atomically: create it next to the live one and rename
+      // it over, so the site never disappears for concurrent readers.
       const relative_target = `versions/${site_id}/${timestamp}`
-      fs.symlinkSync(relative_target, site_path)
+      const pending_link = `${site_path}.next`
+
+      removePath(pending_link)
+      fs.symlinkSync(relative_target, pending_link)
+
+      // a real folder (from a time before versions) can't be replaced by rename
+      if (
+        fs.existsSync(site_path) &&
+        !fs.lstatSync(site_path).isSymbolicLink()
+      ) {
+        removePath(site_path)
+      }
+
+      fs.renameSync(pending_link, site_path)
 
       // keep only the last 10 versions
       cleanupOldVersions(site_id, 10)

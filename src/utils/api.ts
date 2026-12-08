@@ -2,6 +2,7 @@
 import { NextApiRequest } from 'next'
 import axios from 'axios'
 import https from 'https'
+import { redactSecrets, safeEqual } from './secret'
 
 export function checkSecret(secret: string): boolean {
   const api_secret = process.env.API_SECRET
@@ -10,7 +11,7 @@ export function checkSecret(secret: string): boolean {
     return false
   }
 
-  return typeof secret === 'string' && secret === api_secret
+  return safeEqual(secret, api_secret)
 }
 
 export function getCMSEndpoint(url = ''): string {
@@ -23,20 +24,60 @@ export function getCacheEndpoint(url = ''): string {
   return endpoint.replace(/([^:]\/)\/+/g, '$1') // remove double slashes
 }
 
+// Whether a URL points at the configured CMS. Credentials are only ever
+// attached to these requests, never to third-party URLs.
+function isCMSUrl(endpoint: string): boolean {
+  try {
+    return (
+      !!process.env.SSD_API &&
+      new URL(endpoint).origin === new URL(process.env.SSD_API).origin
+    )
+  } catch {
+    return false
+  }
+}
+
+// Headers for a request to the given URL: the API password of the CMS
+// (`API_PASSWORD` there), if one is configured.
+export function getCMSHeaders(endpoint: string): Record<string, string> {
+  const password = process.env.CMS_API_PASSWORD
+
+  return password && isCMSUrl(endpoint) ? { 'X-API-Password': password } : {}
+}
+
+let insecure_tls_warned = false
+
+// Certificates are verified unless CMS_INSECURE_TLS=true, which is meant for
+// local setups with self-signed certificates only.
+function getHttpsAgent(): https.Agent | undefined {
+  if (process.env.CMS_INSECURE_TLS !== 'true') {
+    return undefined
+  }
+
+  if (!insecure_tls_warned) {
+    insecure_tls_warned = true
+    // eslint-disable-next-line no-console
+    console.warn(
+      '⚠️ CMS_INSECURE_TLS=true: TLS certificates of the CMS are not verified.',
+    )
+  }
+
+  return new https.Agent({ rejectUnauthorized: false })
+}
+
 export async function fetchJSON(
   endpoint: string,
   options?: { silentNotFound?: boolean },
 ): Promise<any> {
   const timeout = Number(process.env.NEXT_PUBLIC_API_TIMEOUT) || 5000
 
-  const agent = new https.Agent({
-    rejectUnauthorized: false,
-  })
+  const url = endpoint.replace(/([^:]\/)\/+/g, '$1')
 
   try {
-    const response = await axios.get(endpoint.replace(/([^:]\/)\/+/g, '$1'), {
+    const response = await axios.get(url, {
       timeout,
-      httpsAgent: agent,
+      httpsAgent: getHttpsAgent(),
+      headers: getCMSHeaders(url),
     })
 
     if (response?.data?.result === 'success' || response?.status === 200) {
@@ -52,8 +93,13 @@ export async function fetchJSON(
     ) {
       return null
     }
+    // message only: the full error object carries the request headers
     // eslint-disable-next-line no-console
-    console.error('fetchJSON error:', endpoint, error)
+    console.error(
+      'fetchJSON error:',
+      redactSecrets(url),
+      redactSecrets(error instanceof Error ? error.message : String(error)),
+    )
     return null
   }
 }
@@ -61,6 +107,7 @@ export async function fetchJSON(
 export async function fetchFile(endpoint: string): Promise<Buffer | null> {
   try {
     const response = await fetch(endpoint, {
+      headers: getCMSHeaders(endpoint),
       next: { tags: ['cached_files'] },
     })
 

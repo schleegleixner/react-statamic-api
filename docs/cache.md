@@ -4,7 +4,17 @@ Der Rebuild läuft über `fetchFromStatamic`, den Flush-Endpunkt oder die CLI. P
 
 ## Flush-Endpunkt
 
-`responseFlush` (typisch unter `/api/flush`, siehe [Route-Handler](routing.md#route-handler)) prüft `?secret=` gegen `API_SECRET`. Der JSON-Body ist optional:
+`responseFlush` (typisch unter `/api/flush`, siehe [Route-Handler](routing.md#route-handler)) prüft das Secret gegen `API_SECRET`. Es kommt als Header `Authorization: Bearer <secret>`; `?secret=` wird übergangsweise noch angenommen und entfällt in 2.0, weil Secrets in URLs in Logs und Verläufen landen.
+
+```bash
+curl -X POST https://dashboard.example/api/flush -H "Authorization: Bearer $API_SECRET"
+```
+
+Nach einem erfolgreichen Rebuild leert der Endpunkt den Next-Cache selbst (Tags `cached_data` und `cached_files`, dazu alle Seiten). Eine eigene Revalidate-Route braucht es nicht. Die CLI läuft außerhalb von Next und invalidiert nichts.
+
+Rebuilds derselben Site laufen nacheinander, nie gleichzeitig. Die Sperre gilt innerhalb des Server-Prozesses; ein CLI-Lauf parallel zum Server ist nicht abgedeckt. Der fertige Cache wird über einen atomaren Link-Tausch veröffentlicht, die Site ist dabei durchgehend lesbar.
+
+Der JSON-Body ist optional:
 
 | Feld      | Bedeutung                                                          |
 | --------- | ------------------------------------------------------------------ |

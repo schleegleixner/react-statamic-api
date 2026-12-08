@@ -1,13 +1,8 @@
 import * as fs from 'fs'
-import https from 'https'
 import path from 'path'
 import { getCachedFilePath } from '../utils/filesystem'
 import { getCacheEndpoint } from '../utils/api'
 import { getFileContent } from '../response/responseContent'
-
-const insecure_agent = new https.Agent({
-  rejectUnauthorized: false,
-})
 
 // read the data from the cache
 export async function readCache(
@@ -22,8 +17,7 @@ export async function readCache(
     `?site_id=${site_id}&content_type=${content_type}&folder=${folder}&id=${id}&ignore_stale=${ignore_stale}`
 
   try {
-    // @ts-expect-error -- agent is not part of the native fetch types but supported in Node.js
-    const response = await fetch(endpoint, { next: { tags: ['cached_data'] }, agent: insecure_agent })
+    const response = await fetch(endpoint, { next: { tags: ['cached_data'] } })
 
     if (response.status !== 200) {
       // eslint-disable-next-line no-console
@@ -42,7 +36,12 @@ export async function readCache(
     // write a log entry about the error
     await writeCache(
       // get timestamp (YYYY-MM-DD)
-      getCachedFilePath('logs/' + new Date().toISOString().split('T')[0], content_type, folder, 'error.log'),
+      getCachedFilePath(
+        'logs/' + new Date().toISOString().split('T')[0],
+        content_type,
+        folder,
+        'error.log',
+      ),
       {
         message: `Error reading cache at endpoint: ${endpoint}`,
         error: error instanceof Error ? error.message : String(error),

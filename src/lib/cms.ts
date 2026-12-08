@@ -32,6 +32,7 @@ import {
   pruneOrphans,
   writeRelease,
 } from './incremental'
+import { withLock } from './lock'
 
 function buildFullUrl(
   url: string | undefined | null,
@@ -82,7 +83,7 @@ async function fetchFromRemote(
 ): Promise<unknown | null> {
   const base_url = getCMSEndpoint()
   const parts = [content_type, collection_id, id].filter(Boolean)
-  const endpoint = `${base_url}${parts.join('/')}?site_id=${site_id}&secret=${process.env.API_SECRET}`
+  const endpoint = `${base_url}${parts.join('/')}?site_id=${site_id}`
 
   const payload = await fetchJSON(endpoint, {
     silentNotFound: options?.silentNotFound,
@@ -108,7 +109,7 @@ async function fetchGlobalHandles(
   site_id: string = 'default',
 ): Promise<string[]> {
   const base_url = getCMSEndpoint()
-  const endpoint = `${base_url}globals?site_id=${site_id}&secret=${process.env.API_SECRET}`
+  const endpoint = `${base_url}globals?site_id=${site_id}`
 
   const payload = (await fetchJSON(endpoint, { silentNotFound: true })) as
     { handle: string }[] | null
@@ -458,41 +459,49 @@ export async function rebuildCache(
   console.log('🔄 Rebuilding cache for sites:', sites)
 
   const results = await Promise.all(
-    sites.map(async site => {
-      const name = 'site::' + site
-      // one temporary folder per site, so parallel rebuilds can't mix
-      const temporary_folder = `temp-${site}`
-      try {
-        const mode = prepareTemporaryFolder(temporary_folder, site, release)
-        // eslint-disable-next-line no-console
-        console.log(
-          `ℹ️ Rebuild mode for site ${site}: ${mode} (base: ${release.base ?? '-'}, release: ${release.release ?? '-'})`,
-        )
-        const fetch_result = await fetchForSite(
-          temporary_folder,
-          site,
-          mode === 'incremental' ? release.changes : undefined,
-        )
+    sites.map(site =>
+      // rebuilds of one site share its temporary folder: run them in turn;
+      // a CLI flush parallel to the server is not covered
+      withLock(`rebuild:${site}`, async () => {
+        const name = 'site::' + site
+        // one temporary folder per site, so parallel rebuilds can't mix
+        const temporary_folder = `temp-${site}`
+        try {
+          const mode = prepareTemporaryFolder(temporary_folder, site, release)
+          // eslint-disable-next-line no-console
+          console.log(
+            `ℹ️ Rebuild mode for site ${site}: ${mode} (base: ${release.base ?? '-'}, release: ${release.release ?? '-'})`,
+          )
+          const fetch_result = await fetchForSite(
+            temporary_folder,
+            site,
+            mode === 'incremental' ? release.changes : undefined,
+          )
 
-        // check if any step failed
-        if (fetch_result.every(result => result.success === true)) {
-          writeRelease(temporary_folder, release.release)
-          await moveTemporaryFolder(temporary_folder, site)
-          return {
-            name,
-            success: true,
-            mode,
-            release: release.release ?? null,
-            result: fetch_result,
+          // check if any step failed
+          if (fetch_result.every(result => result.success === true)) {
+            writeRelease(temporary_folder, release.release)
+
+            if (!(await moveTemporaryFolder(temporary_folder, site))) {
+              return { name, success: false, mode, result: fetch_result }
+            }
+
+            return {
+              name,
+              success: true,
+              mode,
+              release: release.release ?? null,
+              result: fetch_result,
+            }
           }
+          return { name, success: false, mode, result: fetch_result }
+        } catch (e) {
+          // eslint-disable-next-line no-console
+          console.error(`❌ Error fetching site: ${site}`, e)
+          return { name, success: false, result: e }
         }
-        return { name, success: false, mode, result: fetch_result }
-      } catch (e) {
-        // eslint-disable-next-line no-console
-        console.error(`❌ Error fetching site: ${site}`, e)
-        return { name, success: false, result: e }
-      }
-    }),
+      }),
+    ),
   )
 
   return results

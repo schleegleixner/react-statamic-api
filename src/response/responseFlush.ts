@@ -1,6 +1,8 @@
 import { checkSecret } from '../utils/api'
 import { fetchFromStatamic } from '../lib/cms'
 import { parseRelease } from '../lib/incremental'
+import { getRequestSecret } from '../utils/secret'
+import invalidateNextCache from '../server/invalidateNextCache'
 
 function withCors(
   body: BodyInit | null,
@@ -20,8 +22,7 @@ function withCors(
 }
 
 export default async function responseFlush(req: Request): Promise<Response> {
-  const { searchParams } = new URL(req.url)
-  const secret = searchParams.get('secret') ?? ''
+  const secret = getRequestSecret(req)
   let body: any = null
 
   // sites and release info come from the JSON body (optional)
@@ -40,6 +41,12 @@ export default async function responseFlush(req: Request): Promise<Response> {
   }
 
   const result = await fetchFromStatamic(sites, parseRelease(body))
+
+  // pages rendered from the old cache must not outlive it
+  if (result.success) {
+    await invalidateNextCache()
+  }
+
   return withCors(JSON.stringify(result), 200)
 }
 

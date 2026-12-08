@@ -24,3 +24,4 @@ npm install @schleegleixner/react-statamic-api
 | [PWA](docs/pwa.md)                         | Next-Config, Manifest, Service Worker        |
 | [Cache neu aufbauen](docs/cache.md)        | Flush-Endpunkt, CLI, inkrementelle Updates   |
 | [Entwicklung](docs/development.md)         | Lokales Verdrahten, Scripts, Veröffentlichen |
+| [Weiterentwicklung](docs/roadmap.md)       | Sicherheit, Vereinheitlichung, Phasen        |

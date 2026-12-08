@@ -48,6 +48,20 @@ export const GET = createIconRoute(iconMap, Placeholder)
 
 Bild- und Icon-Route importieren `sharp` selbst; das Paket ist Peer-Dependency.
 
+## Passwortschutz
+
+Geschützt sind die Site `preview` und, mit `PASSWORD_PROTECTED=true`, das ganze Dashboard. Das Passwort steht in `PASSWORD`.
+
+- **Login:** `POST /api/auth` mit `{ "password": "…" }` setzt das Cookie `site_auth`. Es enthält ein signiertes Token mit Ablaufzeit (7 Tage), nicht das Passwort. Ändert sich `PASSWORD` oder `API_SECRET`, sind alle Cookies ungültig.
+- **Seiten:** Der Proxy prüft das Cookie und setzt `x-site-auth`; das Layout zeigt bei `false` die `PasswordForm`.
+- **Routen:** `/api/cache`, `/images` und `/download` prüfen das Cookie selbst, sobald die angefragte Site geschützt ist, `/api/data` bei geschütztem Dashboard. Ohne gültiges Cookie kommt 401. `responseDownload` prüft nur, wenn es den Request bekommt, die fertige Route `routes/download` übergibt ihn.
+- **Server-Rendering:** Anfragen, die der Server beim Rendern an `/api/cache` schickt, tragen einen internen Header statt des Cookies.
+- **Fehlversuche:** Nach 10 falschen Passwörtern pro Minute und Adresse antwortet `/api/auth` mit 429. Das Limit gilt pro Prozess und ersetzt kein Limit am Netzwerkrand.
+- **`?password=` in der URL:** Der Proxy tauscht ein gültiges Passwort sofort gegen das Cookie und leitet auf die URL ohne Parameter weiter. So meldet das CMS seine Redakteure an (Frontend-Weiterleitung). Der Parameter bleibt, bis das CMS einen signierten Link schickt.
+- **Entwicklung:** Die Prüfung in den Routen greift nur im Produktions-Build (`NODE_ENV=production`).
+
+Die Option `password` von `createProxy` wird seit 1.14 ignoriert.
+
 ## Handler einzeln
 
 Die `response*`-Funktionen bleiben exportiert, falls eine Route mehr tun soll als der fertige Handler:

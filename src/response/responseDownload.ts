@@ -1,12 +1,23 @@
 import fs from 'fs'
 import { getCachePath, isInsideCache, isSafeSegment } from '../utils/filesystem'
+import { isRequestAuthorized, unauthorized } from '../utils/auth'
 
 const not_found = (file_name: string) =>
   new Response(`Die Datei ${file_name} ist nicht verfügbar.`, { status: 404 })
 
+/**
+ * @param req Pass the request so a protected dashboard checks the login
+ *            before serving the file. Without it the download stays open.
+ */
 export default async function responseDownload(
   file_name: string,
+  req?: Request,
 ): Promise<Response> {
+  // downloads always come from the default site
+  if (req && !isRequestAuthorized(req)) {
+    return unauthorized()
+  }
+
   // the name comes from the URL: a plain file name, nothing that leaves the folder
   if (!isSafeSegment(file_name)) {
     return not_found(String(file_name))

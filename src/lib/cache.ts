@@ -2,6 +2,7 @@ import * as fs from 'fs'
 import path from 'path'
 import { getCachedFilePath } from '../utils/filesystem'
 import { getCacheEndpoint } from '../utils/api'
+import { getInternalAuthHeaders } from '../utils/auth'
 import { getFileContent } from '../response/responseContent'
 
 // read the data from the cache
@@ -17,7 +18,11 @@ export async function readCache(
     `?site_id=${site_id}&content_type=${content_type}&folder=${folder}&id=${id}&ignore_stale=${ignore_stale}`
 
   try {
-    const response = await fetch(endpoint, { next: { tags: ['cached_data'] } })
+    const response = await fetch(endpoint, {
+      // on the server: lets the cache route serve protected sites to us
+      headers: getInternalAuthHeaders(),
+      next: { tags: ['cached_data'] },
+    })
 
     if (response.status !== 200) {
       // eslint-disable-next-line no-console

@@ -14,6 +14,6 @@ Alle Einstellungen kommen aus Umgebungsvariablen des Dashboard-Projekts. Die [Fl
 | `SET_COLLECTIONS`                 | Collections beim Rebuild. Default: `pages,sources,images,tiles`                                                   |
 | `SET_TAXONOMIES`                  | Taxonomien beim Rebuild. Default: `icons,action_fields,sdg_targets`                                               |
 | `SET_GLOBAL`                      | Global-Handles. Fehlt die Variable, werden die Handles über `/globals` geladen                                    |
-| `PASSWORD` / `PASSWORD_PROTECTED` | Passwortschutz (`preview` ist immer geschützt)                                                                    |
+| `PASSWORD` / `PASSWORD_PROTECTED` | Passwortschutz (`preview` ist immer geschützt), siehe [Passwortschutz](routing.md#passwortschutz)                 |
 | `NEXT_PUBLIC_API_TIMEOUT`         | Timeout für CMS-Requests in ms (Default 5000)                                                                     |
 | `NEXT_PUBLIC_FATHOM_ID`           | Fathom-Site-ID, falls `FathomAnalytics` genutzt wird                                                              |

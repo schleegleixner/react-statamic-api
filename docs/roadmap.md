@@ -133,21 +133,21 @@ Die Prüfungen liegen in `utils/filesystem.ts` (`isSafeSegment`, `isSafeSiteId`,
 
 Ohne API-Bruch, Aufwand geschätzt (S = Stunden, M = ein bis zwei Tage). ✅ = im Code umgesetzt und getestet, noch nicht committet oder veröffentlicht (Stand 08.12.2026):
 
-| Punkt                                                                                                                           | Aufwand |
-| ------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| ✅ Fertige Routen als Re-Exporte und Factory                                                                                    | S–M     |
-| ✅ Flush invalidiert selbst (`revalidateTag` in `responseFlush`), erledigt S8                                                   | S       |
-| ✅ Flush-Sperre pro Site, Symlink atomar tauschen                                                                               | S       |
-| ✅ `ContentImage`: `site_id` im `srcSet`                                                                                        | S       |
-| ✅ `readApiCache` entfernen oder reparieren                                                                                     | S       |
-| ✅ Ungenutzte Exporte als `@deprecated` markieren                                                                               | S       |
-| ✅ Secret eingehend: `Authorization: Bearer` zusätzlich annehmen, zeitkonstanter Vergleich, Secret aus Logs                     | S       |
-| ✅ Secret ausgehend: `?secret=` streichen, `X-API-Password` aus `CMS_API_PASSWORD` senden                                       | S       |
-| Signiertes Cookie (HMAC, Ablaufzeit), Login nur per `POST`, `?password=` entfällt                                               | M       |
-| Auth in `responseContent`, `responseImage`, `responseDownload` für geschützte Sites, mit internem Header für Server-Komponenten | M       |
-| ✅ TLS-Schalter `CMS_INSECURE_TLS`, Prüfung als Standard                                                                        | S       |
-| ✅ Vitest für Pfad-Wächter und reine Funktionen, Action für Lint, Typecheck, Tests                                              | M       |
-| ✅ `docs/routing.md`: Matcher und neue Routen                                                                                   | S       |
+| Punkt                                                                                                                              | Aufwand |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| ✅ Fertige Routen als Re-Exporte und Factory                                                                                       | S–M     |
+| ✅ Flush invalidiert selbst (`revalidateTag` in `responseFlush`), erledigt S8                                                      | S       |
+| ✅ Flush-Sperre pro Site, Symlink atomar tauschen                                                                                  | S       |
+| ✅ `ContentImage`: `site_id` im `srcSet`                                                                                           | S       |
+| ✅ `readApiCache` entfernen oder reparieren                                                                                        | S       |
+| ✅ Ungenutzte Exporte als `@deprecated` markieren                                                                                  | S       |
+| ✅ Secret eingehend: `Authorization: Bearer` zusätzlich annehmen, zeitkonstanter Vergleich, Secret aus Logs                        | S       |
+| ✅ Secret ausgehend: `?secret=` streichen, `X-API-Password` aus `CMS_API_PASSWORD` senden                                          | S       |
+| ✅ Signiertes Cookie (HMAC, Ablaufzeit), Login nur per `POST`, `?password=` entfällt                                               | M       |
+| ✅ Auth in `responseContent`, `responseImage`, `responseDownload` für geschützte Sites, mit internem Header für Server-Komponenten | M       |
+| ✅ TLS-Schalter `CMS_INSECURE_TLS`, Prüfung als Standard                                                                           | S       |
+| ✅ Vitest für Pfad-Wächter und reine Funktionen, Action für Lint, Typecheck, Tests                                                 | M       |
+| ✅ `docs/routing.md`: Matcher und neue Routen                                                                                      | S       |
 
 Apps: Route-Dateien auf die Re-Exporte umstellen ([Routing](routing.md#fertige-routen)), `cli/flush.ts` und `/api/revalidate` entfernen, Marburg-`ContentImage` durch die Paket-Version ersetzen, Remscheid auf `createProxy()` umstellen, Dockerfiles auf Node 22.
 
@@ -155,7 +155,9 @@ Parallel in `sdd-statamic-core` (eigenes Release): Flush-Secret als `Authorizati
 
 Hinweise zu den drei Sicherheitspunkten:
 
-- **Passwortschutz:** Er soll Inhalte tatsächlich vor Zugriff schützen (geklärt am 08.12.2026). Deshalb gehören signiertes Cookie und Auth in den Routen in 1.14, nicht erst in 2.0. Der interne Header ist eine Brücke bis zum direkten Dateizugriff in Phase 2, siehe [Gegenmaßnahmen](#gegenmaßnahmen). Die Umstellung meldet alle angemeldeten Personen einmal ab. Ein Rate-Limit für das Login bleibt offen.
+- **Passwortschutz:** Er soll Inhalte tatsächlich vor Zugriff schützen (geklärt am 08.12.2026). Deshalb gehören signiertes Cookie und Auth in den Routen in 1.14, nicht erst in 2.0. Der interne Header ist eine Brücke bis zum direkten Dateizugriff in Phase 2, siehe [Gegenmaßnahmen](#gegenmaßnahmen). Die Umstellung meldet alle angemeldeten Personen einmal ab. Das Login hat ein einfaches Limit für Fehlversuche (pro Prozess).
+- **`?password=` bleibt vorerst:** `sdd-statamic-core` meldet Redakteure über die Frontend-Weiterleitung mit `?password=` an (`RedirectController`). Der Proxy tauscht den Parameter weiter sofort gegen das Cookie. Entfernen lässt er sich erst, wenn das Addon stattdessen einen kurzlebigen signierten Link schickt; das gehört zum Addon-Release.
+- **Download-Auth braucht die fertige Route:** `responseDownload` bekam bisher keinen Request. Apps mit eigener Route-Datei bleiben dort offen, bis sie auf `routes/download` umstellen.
 - **TLS:** Die Zertifikate gelten als in Ordnung, sind aber nicht nachgeprüft. Vor dem Release je Installation einmal gegen den CMS-Host testen. Das Addon prüft in der Gegenrichtung bereits standardmäßig (`SMART_DATA_DASHBOARD_HTTP_VERIFY`).
 - **Umfang:** 1.14 enthält alle Punkte in einem Release (entschieden am 08.12.2026). Es wird nicht in 1.14 und 1.15 geteilt.
 - **Verhaltensänderungen in 1.14:** CMS-Anfragen prüfen Zertifikate. Die Dateidownloads beim Flush und der Zugriff auf `/api/cache` taten das schon vorher, der Schalter betrifft nur die JSON-Anfragen an das CMS. Der Rückgabewert von `moveTemporaryFolder` wird ausgewertet: Scheitert das Veröffentlichen, meldet der Flush einen Fehler statt Erfolg.

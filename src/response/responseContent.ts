@@ -5,6 +5,7 @@ import {
   isSafeSegment,
   isSafeSiteId,
 } from '../utils/filesystem'
+import { isRequestAuthorized, unauthorized } from '../utils/auth'
 
 // everything the cache holds as JSON; files (images, source) are not served here
 const content_types = [
@@ -50,6 +51,10 @@ export default async function responseContent(req: Request): Promise<Response> {
     )
   ) {
     return new Response(null, { status: 404 })
+  }
+
+  if (!isRequestAuthorized(req, site_id)) {
+    return unauthorized()
   }
 
   try {

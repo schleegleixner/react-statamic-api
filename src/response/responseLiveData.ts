@@ -1,4 +1,5 @@
 import { getAPI } from '../lib/cms'
+import { isRequestAuthorized, unauthorized } from '../utils/auth'
 
 // CMS route below the API base: path segments of plain names, optionally a
 // simple query string. No traversal, no absolute URLs.
@@ -23,6 +24,11 @@ export default async function responseLiveData(
     return new Response(null, {
       status: 404,
     })
+  }
+
+  // live data has no site: it is protected when the whole dashboard is
+  if (!isRequestAuthorized(req)) {
+    return unauthorized()
   }
 
   try {

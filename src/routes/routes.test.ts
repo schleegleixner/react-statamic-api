@@ -37,7 +37,7 @@ describe('routes', () => {
     const response = await download(request, context({ id: 'a.csv' }))
 
     expect(await response.text()).toBe('file')
-    expect(responseDownload).toHaveBeenCalledWith('a.csv')
+    expect(responseDownload).toHaveBeenCalledWith('a.csv', request)
   })
 
   it('build an icon route from the icons of the app', async () => {

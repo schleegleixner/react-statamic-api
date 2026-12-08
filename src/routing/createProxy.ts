@@ -1,16 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { isAuthenticated } from '../utils/'
+import {
+  auth_cookie,
+  authCookieOptions,
+  checkPassword,
+  createAuthToken,
+  isAuthenticated,
+} from '../utils/auth'
 
 export interface ProxyConfig {
   siteIds?: string[]
   defaultSiteId?: string
+  /** @deprecated Ignored since 1.14: the password comes from `PASSWORD` only, because the login cookie is signed with it. */
   password?: string
 }
 
 export default function createProxy(config: ProxyConfig = {}) {
-  const valid_site_ids = config.siteIds?.slice() || process.env.SITE_IDS?.split(',') || []
-  const default_site_id = config.defaultSiteId || process.env.DEFAULT_SITE_ID || valid_site_ids[0] || 'default'
-  const password_env = config.password || process.env.PASSWORD || ''
+  const valid_site_ids =
+    config.siteIds?.slice() || process.env.SITE_IDS?.split(',') || []
+  const default_site_id =
+    config.defaultSiteId ||
+    process.env.DEFAULT_SITE_ID ||
+    valid_site_ids[0] ||
+    'default'
 
   const default_index = valid_site_ids.indexOf(default_site_id)
   if (default_index > -1) {
@@ -25,24 +36,26 @@ export default function createProxy(config: ProxyConfig = {}) {
     const is_secure = protocol === 'https'
     const is_iframe = request.headers.get('Sec-Fetch-Dest') === 'iframe'
 
-    if (pathname.includes('.')) { return NextResponse.next() }
+    if (pathname.includes('.')) {
+      return NextResponse.next()
+    }
 
     const url = request.nextUrl.clone()
     const password = url.searchParams.get('password')
-    const existing_auth = request.cookies.get('site_auth')?.value
-    const auth_value = password || existing_auth || ''
+    const existing_auth = request.cookies.get(auth_cookie)?.value ?? ''
     const is_insecure_iframe = is_iframe && !is_secure
+    // `?password=` is how the CMS signs editors in (frontend redirect). It
+    // is swapped for a cookie right away so it does not stay in the URL.
+    const has_valid_password = !!password && checkPassword(password)
 
-    if (password && password === password_env && !is_insecure_iframe) {
+    if (has_valid_password && !is_insecure_iframe) {
       url.searchParams.delete('password')
       const response = NextResponse.redirect(url)
-      response.cookies.set('site_auth', password, {
-        path: '/',
-        httpOnly: true,
-        secure: is_secure,
-        sameSite: is_secure ? 'none' : 'lax',
-        maxAge: 60 * 60 * 24 * 7,
-      })
+      response.cookies.set(
+        auth_cookie,
+        createAuthToken(),
+        authCookieOptions(is_secure),
+      )
       return response
     }
 
@@ -68,14 +81,23 @@ export default function createProxy(config: ProxyConfig = {}) {
     response.headers.set('x-full-url', full_url)
     response.headers.set('x-pathname', pathname)
     response.headers.set('x-site-id', site_id)
-    response.headers.set('x-site-auth', isAuthenticated(auth_value, site_id) ? 'true' : 'false')
+    // without a cookie (http iframe) the password in the URL counts per request
+    const is_authenticated =
+      has_valid_password || isAuthenticated(existing_auth, site_id)
+    response.headers.set('x-site-auth', is_authenticated ? 'true' : 'false')
     response.headers.delete('X-Frame-Options')
     response.headers.set('Content-Security-Policy', 'frame-ancestors *;')
 
     if (pathname.includes('/api')) {
       response.headers.set('Access-Control-Allow-Origin', '*')
-      response.headers.set('Access-Control-Allow-Methods', 'GET,HEAD,PUT,PATCH,POST,DELETE')
-      response.headers.set('Access-Control-Allow-Headers', request.headers.get('Access-Control-Request-Headers') ?? 'Content-Type')
+      response.headers.set(
+        'Access-Control-Allow-Methods',
+        'GET,HEAD,PUT,PATCH,POST,DELETE',
+      )
+      response.headers.set(
+        'Access-Control-Allow-Headers',
+        request.headers.get('Access-Control-Request-Headers') ?? 'Content-Type',
+      )
       response.headers.set('locale', site_id)
     }
 

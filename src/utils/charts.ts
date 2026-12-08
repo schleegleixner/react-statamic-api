@@ -6,7 +6,7 @@ export const getSplitSeries = (
   data: InputDataType[],
   property: keyof InputDataType,
   split_future: boolean = true,
-  current_year: number | null = null
+  current_year: number | null = null,
 ) => {
   const aggregated_data: Record<string, number | null> = {}
 
@@ -64,14 +64,16 @@ export const categorizeSeriesData = (
   series: SeriesOption[],
   timeline: number[],
   split: boolean = false,
-  current_year: number | null = null
+  current_year: number | null = null,
 ): SeriesOption[] => {
   const actual_year = current_year ?? new Date().getFullYear()
 
   const hasData = (data: (number | null)[]) => data.some(d => d !== null)
 
   return series.flatMap(serie => {
-    if (!Array.isArray(serie.data)) { return serie }
+    if (!Array.isArray(serie.data)) {
+      return serie
+    }
 
     const data_map = new Map<number, number>()
     serie.data.forEach((d: number | [number, number]) => {
@@ -85,11 +87,17 @@ export const categorizeSeriesData = (
     const categorized_data = timeline.map(year => data_map.get(year) ?? null)
 
     if (!split) {
-      return hasData(categorized_data) ? { ...serie, data: categorized_data } as SeriesOption : []
+      return hasData(categorized_data)
+        ? ({ ...serie, data: categorized_data } as SeriesOption)
+        : []
     }
 
-    const past_data = timeline.map((year, i) => year <= actual_year ? categorized_data[i] : null)
-    const future_data = timeline.map((year, i) => year >= actual_year ? categorized_data[i] : null)
+    const past_data = timeline.map((year, i) =>
+      year <= actual_year ? categorized_data[i] : null,
+    )
+    const future_data = timeline.map((year, i) =>
+      year >= actual_year ? categorized_data[i] : null,
+    )
 
     const base_id = (serie as any).id ?? serie.name ?? 'series'
 
@@ -112,7 +120,10 @@ export const categorizeSeriesData = (
   })
 }
 
-// calculate a nice minimum for chart axes
+/**
+ * Calculate a nice minimum for chart axes.
+ * @deprecated Unused by the dashboards, removed in 2.0.
+ */
 export const axisMinimum = (axisValues: { min: number; max: number }) => {
   const realMin = axisValues.min
   if (!isFinite(realMin) || realMin <= 0) {
@@ -148,7 +159,10 @@ export const getFullTimeline = (startYear: number, endYear: number) => {
 }
 
 // getTimelineFromSeries returns the timeline from the given series
-export const getTimelineFromSeries = (series: SeriesOption[], fill_gaps: boolean = true) => {
+export const getTimelineFromSeries = (
+  series: SeriesOption[],
+  fill_gaps: boolean = true,
+) => {
   const timeline: number[] = []
   series.forEach(serie => {
     if (Array.isArray(serie.data)) {

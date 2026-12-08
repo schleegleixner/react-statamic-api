@@ -79,18 +79,16 @@ export default function ContentImage({
           image_width / (typeof aspect_ratio === 'number' ? aspect_ratio : 1),
         )
 
+      const imageUrl = (params: Record<string, number>) =>
+        `/images/${encodeURIComponent(meta.file_name as string)}?${new URLSearchParams(
+          { ...params, site_id: active_site_id } as Record<string, string>,
+        )}`
+
       setSrcSet(
-        sizes
-          .map(
-            size =>
-              `/images/${encodeURIComponent(meta.file_name as string)}?w=${size} ${size}w`,
-          )
-          .join(', '),
+        sizes.map(size => `${imageUrl({ w: size })} ${size}w`).join(', '),
       )
 
-      setFilePath(
-        `/images/${encodeURIComponent(meta.file_name as string)}?w=${image_width}&h=${image_height}&site_id=${active_site_id}`,
-      )
+      setFilePath(imageUrl({ w: image_width, h: image_height }))
     }
   }, [meta, width, height, aspect_ratio, active_site_id])
 

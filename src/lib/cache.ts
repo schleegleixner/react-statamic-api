@@ -51,18 +51,6 @@ export async function readCache(
   }
 }
 
-export async function readApiCache(file_name: string) {
-  // first try to read from the api cache
-  const result = readCache('global', 'api', false, file_name)
-
-  if (result) {
-    return result
-  }
-
-  // fallback to the alternative location
-  return readCache('global', 'data', false, file_name)
-}
-
 export interface CachedApiFile {
   data: any
   expired: boolean
@@ -71,7 +59,7 @@ export interface CachedApiFile {
 /**
  * Read an API cache entry straight from disk.
  *
- * Unlike `readApiCache`, this deliberately avoids the self-HTTP roundtrip
+ * Deliberately avoids the self-HTTP roundtrip
  * against `NEXT_PUBLIC_URL/api/cache`. The data route runs inside the same
  * Next.js server that owns the cache files, so reading the filesystem directly
  * removes an entire class of failures (DNS/TLS/hairpin/CDN/timeouts) and works
@@ -82,7 +70,7 @@ export interface CachedApiFile {
  *  - bare JSON files (e.g. arrays written by external scripts) without expiry
  */
 export function readApiCacheFile(file_name: string): CachedApiFile | null {
-  // mirror readApiCache's lookup order: 'api' folder first, 'data' as fallback
+  // lookup order: 'api' folder first, 'data' as fallback
   for (const content_type of ['api', 'data']) {
     const json = getFileContent('global', content_type, false, file_name)
 

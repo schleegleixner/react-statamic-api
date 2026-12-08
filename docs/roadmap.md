@@ -76,7 +76,7 @@ Eine gemeinsame Ursache trägt S1, S2 und S6: Pfade entstehen durch `join('/')` 
 - `downloadFile` gibt bei Erfolg `undefined`, bei Fehler `false` zurück; der Aufrufer prüft `r !== null`. Fehlgeschlagene Downloads zählen damit als Erfolg, der Flush meldet „success" und schreibt das Release (`lib/cms.ts`).
 - `ContentImage` hängt `site_id` an `src`, aber nicht an die `srcSet`-Einträge. Bei mehreren Sites laden die responsiven Varianten aus `default`.
 - `responseDownload` liest immer aus der Default-Site.
-- `readApiCache` wartet nicht auf `readCache`; der Fallback auf `data` wird nie erreicht. Die Funktion ist seit `readApiCacheFile` vermutlich überflüssig.
+- `readApiCache` wartet nicht auf `readCache`; der Fallback auf `data` wird nie erreicht. Die Funktion ist seit `readApiCacheFile` vermutlich überflüssig. Entfernt: Sie war nie exportiert und wurde nirgends aufgerufen.
 - Zwei gleichzeitige Flushes derselben Site teilen sich `temp-<site>`. Es fehlt eine Sperre.
 - `moveTemporaryFolder` kopiert, löscht den alten Link und legt ihn neu an. Dazwischen existiert die Site kurz nicht. Besser: neuen Link daneben anlegen und per `rename` atomar tauschen.
 
@@ -135,21 +135,21 @@ Ohne API-Bruch, Aufwand geschätzt (S = Stunden, M = ein bis zwei Tage). ✅ = i
 
 | Punkt                                                                                                                           | Aufwand |
 | ------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| Fertige Routen als Re-Exporte und Factory                                                                                       | S–M     |
+| ✅ Fertige Routen als Re-Exporte und Factory                                                                                    | S–M     |
 | ✅ Flush invalidiert selbst (`revalidateTag` in `responseFlush`), erledigt S8                                                   | S       |
 | ✅ Flush-Sperre pro Site, Symlink atomar tauschen                                                                               | S       |
-| `ContentImage`: `site_id` im `srcSet`                                                                                           | S       |
-| `readApiCache` entfernen oder reparieren                                                                                        | S       |
-| Ungenutzte Exporte als `@deprecated` markieren                                                                                  | S       |
+| ✅ `ContentImage`: `site_id` im `srcSet`                                                                                        | S       |
+| ✅ `readApiCache` entfernen oder reparieren                                                                                     | S       |
+| ✅ Ungenutzte Exporte als `@deprecated` markieren                                                                               | S       |
 | ✅ Secret eingehend: `Authorization: Bearer` zusätzlich annehmen, zeitkonstanter Vergleich, Secret aus Logs                     | S       |
 | ✅ Secret ausgehend: `?secret=` streichen, `X-API-Password` aus `CMS_API_PASSWORD` senden                                       | S       |
 | Signiertes Cookie (HMAC, Ablaufzeit), Login nur per `POST`, `?password=` entfällt                                               | M       |
 | Auth in `responseContent`, `responseImage`, `responseDownload` für geschützte Sites, mit internem Header für Server-Komponenten | M       |
 | ✅ TLS-Schalter `CMS_INSECURE_TLS`, Prüfung als Standard                                                                        | S       |
 | ✅ Vitest für Pfad-Wächter und reine Funktionen, Action für Lint, Typecheck, Tests                                              | M       |
-| `docs/routing.md`: Matcher und neue Routen                                                                                      | S       |
+| ✅ `docs/routing.md`: Matcher und neue Routen                                                                                   | S       |
 
-Apps: `cli/flush.ts` und `/api/revalidate` entfernen, Marburg-`ContentImage` durch die Paket-Version ersetzen, Remscheid auf `createProxy()` umstellen, Dockerfiles auf Node 22.
+Apps: Route-Dateien auf die Re-Exporte umstellen ([Routing](routing.md#fertige-routen)), `cli/flush.ts` und `/api/revalidate` entfernen, Marburg-`ContentImage` durch die Paket-Version ersetzen, Remscheid auf `createProxy()` umstellen, Dockerfiles auf Node 22.
 
 Parallel in `sdd-statamic-core` (eigenes Release): Flush-Secret als `Authorization: Bearer` senden. Reihenfolge beim Ausrollen: erst die Apps auf 1.14 (nehmen beide Formen an), dann das Addon. `API_PASSWORD` im CMS erst setzen, wenn die jeweilige App 1.14 hat und `CMS_API_PASSWORD` kennt.
 
@@ -201,3 +201,4 @@ Nicht priorisiert, zur Diskussion:
 
 1. Wer tauscht die Secrets auf den vier Live-Systemen, und wann? Das hängt am Ausrollen von 1.13.1.
 2. Sollen Access-Logs auf den Servern eingeschaltet werden, und wie lange werden sie aufbewahrt?
+3. Neben den vier Apps liegt `sdd-nuernberg-app` (Bibliothek `^1.12.0`, letzter Commit 02.09.2026). Ist sie live, und gehört sie in diese Planung? Falls ja, braucht auch sie 1.13.1.

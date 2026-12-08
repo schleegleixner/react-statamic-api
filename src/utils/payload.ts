@@ -1,14 +1,11 @@
-import {
-  TileDatasourceType,
-  TilePayloadType,
-} from '../types/tiles'
+import { TileDatasourceType, TilePayloadType } from '../types/tiles'
 import { castValue } from './convert'
 
 export function getValue(
   tile_payload: TilePayloadType,
   key: string,
   fallback: string | number | boolean | null = null,
-  attribute: string
+  attribute: string,
 ): string | number | boolean | null {
   const value =
     tile_payload[attribute]?.find(
@@ -25,7 +22,7 @@ export function getValue(
 export function getValues(
   tile_payload: TilePayloadType,
   defaults: { [key: string]: number | boolean | string | null } = {},
-  attribute: string
+  attribute: string,
 ): { [key: string]: number | boolean | string | null } {
   const values = tile_payload[attribute] ?? {}
   const casted = Object.fromEntries(
@@ -34,6 +31,7 @@ export function getValues(
   return { ...defaults, ...casted }
 }
 
+/** @deprecated Unused by the dashboards, removed in 2.0. */
 export function getDataPoint(
   tile_payload: TilePayloadType,
   key: string,
@@ -43,6 +41,7 @@ export function getDataPoint(
   return result as number | boolean | null
 }
 
+/** @deprecated Unused by the dashboards, removed in 2.0. */
 export function getDatapoints(
   tile_payload: TilePayloadType,
   defaults: { [key: string]: number } = {},
@@ -51,6 +50,7 @@ export function getDatapoints(
   return result as { [key: string]: number | boolean | null }
 }
 
+/** @deprecated Unused by the dashboards, removed in 2.0. */
 export function getSetting<T extends Record<string, any>>(
   tile_payload: TilePayloadType,
   key: string,
@@ -60,6 +60,7 @@ export function getSetting<T extends Record<string, any>>(
   return result as T | null
 }
 
+/** @deprecated Unused by the dashboards, removed in 2.0. */
 export function getSettings<T extends Record<string, any>>(
   tile_payload: TilePayloadType,
   defaults: T = {} as T,
@@ -71,7 +72,7 @@ export function getSettings<T extends Record<string, any>>(
 export function getString(
   tile_payload: TilePayloadType,
   key: string,
-  fallback: string = ''
+  fallback: string = '',
 ): string {
   const result = getValue(tile_payload, key, fallback, 'strings')
   return result as string

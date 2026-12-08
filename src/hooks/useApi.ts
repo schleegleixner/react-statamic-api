@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { getLiveData } from '../api'
 
+/** @deprecated Use `useLiveData`, which also reports stale data. Removed in 2.0. */
 export default function useApi<T>(
   route: string,
   lifetime: number = 30,

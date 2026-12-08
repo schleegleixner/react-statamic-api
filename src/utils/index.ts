@@ -8,8 +8,6 @@ export {
   getDatasetByIndex,
 } from './sources'
 export {
-  getValue,
-  getValues,
   getDataPoint,
   getDatapoints,
   getSetting,
@@ -25,20 +23,18 @@ export {
   getCurrentPageServer,
   getPageTitleServer,
   setPageTitle,
-  getTileTitle,
 } from './content'
 export { darkenHexColor } from './colors'
 export {
   axisMinimum,
   axisFormatter,
   getSplitSeries,
-  getFullTimeline,
   getTimelineFromSeries,
   categorizeSeriesData,
 } from './charts'
-export { calculateTrendline, getTrendlineSeries } from './trendline'
+export { getTrendlineSeries } from './trendline'
 export { parseTooltipParams } from './tooltip'
-export { castValue, convertToUnixTimestamp } from './convert'
+export { convertToUnixTimestamp } from './convert'
 export { numberFormat } from './format'
 export { getGlobalString, getSiteId } from './translation'
 export { isAuthenticated } from './auth'
@@ -51,3 +47,27 @@ export {
   getAppVersion,
   type LocalStorageMeta,
 } from './localstorage'
+
+// Still used inside the library, but no dashboard imports them: the public
+// exports go away in 2.0.
+import {
+  getValue as getValueInternal,
+  getValues as getValuesInternal,
+} from './payload'
+import { getTileTitle as getTileTitleInternal } from './content'
+import { getFullTimeline as getFullTimelineInternal } from './charts'
+import { calculateTrendline as calculateTrendlineInternal } from './trendline'
+import { castValue as castValueInternal } from './convert'
+
+/** @deprecated Unused by the dashboards, removed in 2.0. */
+export const getValue = getValueInternal
+/** @deprecated Unused by the dashboards, removed in 2.0. */
+export const getValues = getValuesInternal
+/** @deprecated Unused by the dashboards, removed in 2.0. */
+export const getTileTitle = getTileTitleInternal
+/** @deprecated Unused by the dashboards, removed in 2.0. */
+export const getFullTimeline = getFullTimelineInternal
+/** @deprecated Unused by the dashboards, removed in 2.0. */
+export const calculateTrendline = calculateTrendlineInternal
+/** @deprecated Unused by the dashboards, removed in 2.0. */
+export const castValue = castValueInternal

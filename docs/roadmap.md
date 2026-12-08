@@ -151,7 +151,7 @@ Ohne API-Bruch, Aufwand geschätzt (S = Stunden, M = ein bis zwei Tage). ✅ = i
 
 Apps: Route-Dateien auf die Re-Exporte umstellen ([Routing](routing.md#fertige-routen)), `cli/flush.ts` und `/api/revalidate` entfernen, Marburg-`ContentImage` durch die Paket-Version ersetzen, Remscheid auf `createProxy()` umstellen, Dockerfiles auf Node 22.
 
-Parallel in `sdd-statamic-core` (eigenes Release): Flush-Secret als `Authorization: Bearer` senden. Reihenfolge beim Ausrollen: erst die Apps auf 1.14 (nehmen beide Formen an), dann das Addon. `API_PASSWORD` im CMS erst setzen, wenn die jeweilige App 1.14 hat und `CMS_API_PASSWORD` kennt.
+Parallel in `sdd-statamic-core` (eigenes Release): Flush-Secret als `Authorization: Bearer` senden. Umgesetzt im Branch `feat/flush-secret-header` des Addons, noch nicht veröffentlicht. Für Frontends vor 1.14 gibt es dort den Schalter `SMART_DATA_DASHBOARD_FLUSH_SECRET_IN_QUERY=true`. Reihenfolge beim Ausrollen: erst die Apps auf 1.14 (nehmen beide Formen an), dann das Addon. `API_PASSWORD` im CMS erst setzen, wenn die jeweilige App 1.14 hat und `CMS_API_PASSWORD` kennt.
 
 Hinweise zu den drei Sicherheitspunkten:
 

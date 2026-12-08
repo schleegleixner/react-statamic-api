@@ -34,14 +34,16 @@
     "flush:statamic": "node ./dist/cli/flush.cjs",
     "dev": "tsc -w -p tsconfig.build.json & tsc-alias -w -p tsconfig.build.json",
     "lint": "eslint .",
-    "lint:fix": "eslint . --fix"
+    "lint:fix": "eslint . --fix",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com/"
   },
   "devDependencies": {
     "@serwist/next": "^9.5.11",
-    "serwist": "^9.5.11",
     "@types/node": "^24.3.1",
     "@types/papaparse": "^5.3.16",
     "@types/react": "^19.1.8",
@@ -49,14 +51,16 @@
     "@typescript-eslint/eslint-plugin": "^8.56.0",
     "@typescript-eslint/parser": "^8.56.0",
     "echarts": "^6.0.0",
-    "esbuild": "^0.25.0",
+    "esbuild": "^0.28.2",
     "eslint": "^9.39.3",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.0.1",
     "prettier": "^3.6.2",
+    "serwist": "^9.5.11",
     "tsx": "^4.21.0",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "axios": "^1.11.0",
@@ -70,13 +74,13 @@
     "unist-util-visit": "^5.0.0"
   },
   "peerDependencies": {
+    "@serwist/next": "^9.5.0",
     "echarts": "^6.0.0",
-    "sharp": "^0.35.0",
     "next": "^16.0.0",
     "react": "^19.1.8",
     "react-dom": "^19.1.6",
-    "@serwist/next": "^9.5.0",
-    "serwist": "^9.5.0"
+    "serwist": "^9.5.0",
+    "sharp": "^0.35.0"
   },
   "peerDependenciesMeta": {
     "@serwist/next": {

@@ -14,7 +14,16 @@
 npm run build   # tsc + CLI-Bundle
 npm run dev     # tsc im Watch-Modus
 npm run lint
+npm run typecheck
+npm test        # Vitest, einmalig
+npm run test:watch
 ```
+
+## Tests
+
+Tests liegen als `*.test.ts` neben dem Code und laufen mit Vitest. `useTemporaryCache()` aus `src/test/cache.ts` legt pro Test einen leeren Cache-Ordner im Temp-Verzeichnis an und lenkt `process.cwd()` dorthin. Testdateien und `src/test` landen nicht im Build.
+
+Die GitHub Action `.github/workflows/ci.yml` führt bei jedem Push und Pull Request Lint, Typecheck, Tests und Build aus.
 
 ## Veröffentlichen
 

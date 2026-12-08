@@ -11,27 +11,53 @@ import { createProxy } from '@schleegleixner/react-statamic-api'
 export const proxy = createProxy()
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/((?!api|images|download|icoset|_next|\\.well-known).*)'],
 }
 ```
 
-## Route-Handler
+Der Matcher nimmt die Routen der Bibliothek, Next-Interna und `.well-known` vom Proxy aus. Er muss wörtlich in der Datei stehen: Next wertet `config.matcher` beim Build statisch aus und ignoriert importierte Werte.
 
-Die `response*`-Funktionen gehören in App-Router-Routen des Dashboards. Sie lesen den Datei-Cache bzw. sprechen die Statamic-API an.
+## Fertige Routen
 
-| Export             | Typische Route | Liefert                                                                |
-| ------------------ | -------------- | ---------------------------------------------------------------------- |
-| `responseContent`  | `/api/cache`   | Gecachte CMS-Inhalte                                                   |
-| `responseLiveData` | `/api/data`    | Live-Daten (`route`, `lifetime`)                                       |
-| `responseFlush`    | `/api/flush`   | Cache-Rebuild, nur mit `API_SECRET` ([Cache](cache.md#flush-endpunkt)) |
-| `responseAuth`     | `/api/auth`    | Passwort-Cookie                                                        |
-| `responseDownload` | Download-Route | Gecachte Quelldatei                                                    |
-| `responseImage`    | Bild-Route     | Mit `sharp` skalierte Bilder                                           |
-| `responseIcon`     | Icon-Route     | SVG-Icon als PNG                                                       |
+Die Bibliothek liefert die Route-Handler fertig aus. Eine Route-Datei besteht aus einem Re-Export:
+
+| Datei im Dashboard           | Inhalt                                                                            | Liefert                                          |
+| ---------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `app/api/cache/route.ts`     | `export { GET } from '@schleegleixner/react-statamic-api/routes/cache'`           | Gecachte CMS-Inhalte                             |
+| `app/api/data/route.ts`      | `export { GET } from '@schleegleixner/react-statamic-api/routes/data'`            | Live-Daten (`route`, `lifetime`)                 |
+| `app/api/flush/route.ts`     | `export { POST, OPTIONS } from '@schleegleixner/react-statamic-api/routes/flush'` | Cache-Rebuild ([Cache](cache.md#flush-endpunkt)) |
+| `app/api/auth/route.ts`      | `export { POST } from '@schleegleixner/react-statamic-api/routes/auth'`           | Passwort-Cookie                                  |
+| `app/download/[id]/route.ts` | `export { GET } from '@schleegleixner/react-statamic-api/routes/download'`        | Gecachte Quelldatei                              |
+| `app/images/[id]/route.ts`   | `export { GET } from '@schleegleixner/react-statamic-api/routes/image'`           | Mit `sharp` skalierte Bilder                     |
+| `app/api/icon/[id]/route.ts` | siehe unten                                                                       | SVG-Icon als PNG, für die Icon-Vorschau im CMS   |
+
+Der Name des dynamischen Segments ist frei (`[id]`, `[name]`); die Routen lesen den ersten Parameter.
+
+`routes/flush` exportiert zusätzlich `GET`. Das ist nur für den Übergang gedacht, funktioniert ausschließlich mit `?secret=` und entfällt in 2.0.
+
+Die Icon-Route braucht die Icons des Dashboards und entsteht deshalb über eine Factory:
 
 ```ts
-// app/api/cache/route.ts
-import { responseContent } from '@schleegleixner/react-statamic-api'
+// app/api/icon/[id]/route.ts
+import { createIconRoute } from '@schleegleixner/react-statamic-api/routes/icon'
+import { iconMap } from '@/utils/factories/IconFactory'
+import Placeholder from '@/components/Icons/Placeholder'
 
-export const GET = (req: Request) => responseContent(req)
+export const GET = createIconRoute(iconMap, Placeholder)
 ```
+
+Bild- und Icon-Route importieren `sharp` selbst; das Paket ist Peer-Dependency.
+
+## Handler einzeln
+
+Die `response*`-Funktionen bleiben exportiert, falls eine Route mehr tun soll als der fertige Handler:
+
+| Export             | Signatur                               |
+| ------------------ | -------------------------------------- |
+| `responseContent`  | `(req)`                                |
+| `responseLiveData` | `(req)`                                |
+| `responseFlush`    | `(req)`                                |
+| `responseAuth`     | `(req)`                                |
+| `responseDownload` | `(file_name)`                          |
+| `responseImage`    | `(file_name, req, sharp)`              |
+| `responseIcon`     | `(id, req, sharp, iconMap, fallback?)` |

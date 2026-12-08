@@ -22,6 +22,11 @@
       "import": "./dist/pwa/sw.js",
       "require": "./dist/pwa/sw.js"
     },
+    "./routes/*": {
+      "types": "./dist/routes/*.d.ts",
+      "import": "./dist/routes/*.js",
+      "require": "./dist/routes/*.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

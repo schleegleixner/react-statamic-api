@@ -27,8 +27,11 @@ Die GitHub Action `.github/workflows/ci.yml` führt bei jedem Push und Pull Requ
 
 ## Veröffentlichen
 
-1. Version in `package.json` anheben
-2. `npm run build`
-3. `npm publish`
+1. Änderungen in [changelog.md](changelog.md) eintragen
+2. Version in `package.json` anheben
+3. `npm run lint && npm run typecheck && npm test`
+4. `npm run build` und `dist` mit einchecken
+5. `npm publish`
+6. Tag setzen: `git tag v<Version>`
 
 Dafür braucht es eine lokale `.npmrc` im Paket-Repo (wird nicht eingecheckt) mit einem Token, der zusätzlich zu `read:packages` auch `write:packages` hat. Aufbau der Datei: [Installation](installation.md#registry-und-token).

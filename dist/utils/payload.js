@@ -13,18 +13,22 @@ export function getValues(tile_payload, defaults = {}, attribute) {
     const casted = Object.fromEntries(Object.entries(values).map(([key, val]) => [key, castValue(val)]));
     return Object.assign(Object.assign({}, defaults), casted);
 }
+/** @deprecated Unused by the dashboards, removed in 2.0. */
 export function getDataPoint(tile_payload, key, fallback = null) {
     const result = getValue(tile_payload, key, fallback, 'datapoints');
     return result;
 }
+/** @deprecated Unused by the dashboards, removed in 2.0. */
 export function getDatapoints(tile_payload, defaults = {}) {
     const result = getValues(tile_payload, defaults, 'datapoints');
     return result;
 }
+/** @deprecated Unused by the dashboards, removed in 2.0. */
 export function getSetting(tile_payload, key, fallback = null) {
     const result = getValue(tile_payload, key, fallback, 'settings');
     return result;
 }
+/** @deprecated Unused by the dashboards, removed in 2.0. */
 export function getSettings(tile_payload, defaults = {}) {
     const result = getValues(tile_payload, defaults, 'settings');
     return result;

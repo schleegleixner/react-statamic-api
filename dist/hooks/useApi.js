@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { getLiveData } from '../api';
+/** @deprecated Use `useLiveData`, which also reports stale data. Removed in 2.0. */
 export default function useApi(route, lifetime = 30, auto_update = true) {
     const [data, setData] = useState(null);
     const [status, setStatus] = useState('idle');

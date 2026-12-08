@@ -7,7 +7,11 @@ var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __commonJS = (cb, mod) => function __require() {
-  return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e) {
+    throw mod = 0, e;
+  }
 };
 var __export = (target, all3) => {
   for (var name in all3)
@@ -9713,7 +9717,7 @@ var require_shams = __commonJS({
         return true;
       }
       var obj = {};
-      var sym = Symbol("test");
+      var sym = /* @__PURE__ */ Symbol("test");
       var symObj = Object(sym);
       if (typeof sym === "string") {
         return false;
@@ -9772,7 +9776,7 @@ var require_has_symbols = __commonJS({
       if (typeof origSymbol("foo") !== "symbol") {
         return false;
       }
-      if (typeof Symbol("bar") !== "symbol") {
+      if (typeof /* @__PURE__ */ Symbol("bar") !== "symbol") {
         return false;
       }
       return hasSymbolSham();
@@ -10392,7 +10396,7 @@ var require_form_data = __commonJS({
     var util4 = require("util");
     var path5 = require("path");
     var http3 = require("http");
-    var https4 = require("https");
+    var https3 = require("https");
     var parseUrl2 = require("url").parse;
     var fs6 = require("fs");
     var Stream = require("stream").Stream;
@@ -10664,7 +10668,7 @@ var require_form_data = __commonJS({
       }
       options.headers = this.getHeaders(params.headers);
       if (options.protocol === "https:") {
-        request = https4.request(options);
+        request = https3.request(options);
       } else {
         request = http3.request(options);
       }
@@ -11945,7 +11949,7 @@ var require_follow_redirects = __commonJS({
     var url2 = require("url");
     var URL2 = url2.URL;
     var http3 = require("http");
-    var https4 = require("https");
+    var https3 = require("https");
     var Writable = require("stream").Writable;
     var assert = require("assert");
     var debug = require_debug();
@@ -12448,7 +12452,7 @@ var require_follow_redirects = __commonJS({
     function escapeRegex(regex) {
       return regex.replace(/[[\]\\/()*+?.^$|]/g, "\\$&");
     }
-    module2.exports = wrap({ http: http3, https: https4 });
+    module2.exports = wrap({ http: http3, https: https3 });
     module2.exports.wrap = wrap;
   }
 });
@@ -13733,7 +13737,6 @@ var require_papaparse = __commonJS({
 
 // src/lib/cache.ts
 var fs3 = __toESM(require("fs"));
-var import_https3 = __toESM(require("https"));
 var import_path2 = __toESM(require("path"));
 
 // src/utils/filesystem.ts
@@ -13790,15 +13793,28 @@ async function moveTemporaryFolder(temporary_folder, site_id) {
   const site_path = getCacheRootPath(site_id);
   try {
     if (supportsSymlinks()) {
-      const timestamp = Math.floor(Date.now() / 1e3);
       const versions_path = getVersionsPath(site_id);
+      const now = Math.floor(Date.now() / 1e3);
+      let timestamp = `${now}`;
+      for (let i = 1; import_fs.default.existsSync(`${versions_path}/${timestamp}`); i++) {
+        timestamp = `${now}-${i}`;
+      }
       const version_path = `${versions_path}/${timestamp}`;
-      import_fs.default.mkdirSync(version_path, { recursive: true });
-      import_fs.default.cpSync(temp_path, version_path, { recursive: true, force: true });
-      import_fs.default.rmSync(temp_path, { recursive: true, force: true });
-      removePath(site_path);
+      import_fs.default.mkdirSync(versions_path, { recursive: true });
+      try {
+        import_fs.default.renameSync(temp_path, version_path);
+      } catch {
+        import_fs.default.cpSync(temp_path, version_path, { recursive: true, force: true });
+        import_fs.default.rmSync(temp_path, { recursive: true, force: true });
+      }
       const relative_target = `versions/${site_id}/${timestamp}`;
-      import_fs.default.symlinkSync(relative_target, site_path);
+      const pending_link = `${site_path}.next`;
+      removePath(pending_link);
+      import_fs.default.symlinkSync(relative_target, pending_link);
+      if (import_fs.default.existsSync(site_path) && !import_fs.default.lstatSync(site_path).isSymbolicLink()) {
+        removePath(site_path);
+      }
+      import_fs.default.renameSync(pending_link, site_path);
       cleanupOldVersions(site_id, 10);
       console.log(
         `\u{1F480} Moved cache to version '${timestamp}' for site '${site_id}' (symlinked)`
@@ -14524,7 +14540,7 @@ function toByteStringHeaderObject(headers) {
 }
 
 // node_modules/axios/lib/core/AxiosHeaders.js
-var $internals = Symbol("internals");
+var $internals = /* @__PURE__ */ Symbol("internals");
 function normalizeHeader(header) {
   return header && String(header).trim().toLowerCase();
 }
@@ -14929,7 +14945,7 @@ function aggregateErrorMessage(error) {
   return message || error.name || "AggregateError";
 }
 var CAUSED_BY_SEPARATOR = "\nCaused by: ";
-var $causeStack = Symbol("causeStack");
+var $causeStack = /* @__PURE__ */ Symbol("causeStack");
 function getCauseStackIndex(error, stack) {
   const causeStack = utils_default.hasOwnProp(error, $causeStack) && error[$causeStack];
   return causeStack && stack.endsWith(causeStack) ? stack.length - causeStack.length : -1;
@@ -15265,7 +15281,7 @@ function buildURL(url2, params, options) {
 }
 
 // node_modules/axios/lib/core/InterceptorManager.js
-var $internals2 = Symbol("internals");
+var $internals2 = /* @__PURE__ */ Symbol("internals");
 function countHandlers(handlers) {
   return handlers ? handlers.length : 0;
 }
@@ -15990,7 +16006,7 @@ function setFormDataHeaders(headers, formHeaders, policy) {
 
 // node_modules/axios/lib/helpers/AxiosTransformStream.js
 var import_stream = __toESM(require("stream"), 1);
-var kInternals = Symbol("internals");
+var kInternals = /* @__PURE__ */ Symbol("internals");
 var AxiosTransformStream = class extends import_stream.default.Transform {
   constructor(options) {
     options = utils_default.toFlatObject(
@@ -16940,15 +16956,15 @@ var ACCEPT_ENCODING_WITH_ZSTD = ACCEPT_ENCODING + (isZstdSupported ? ", zstd" : 
 var scheduleProgress = typeof process !== "undefined" && process.nextTick ? process.nextTick.bind(process) : utils_default.asap;
 var { http: httpFollow, https: httpsFollow } = import_follow_redirects.default;
 var isHttps = /https:?/;
-var kAxiosSocketListener = Symbol("axios.http.socketListener");
-var kAxiosCurrentReq = Symbol("axios.http.currentReq");
+var kAxiosSocketListener = /* @__PURE__ */ Symbol("axios.http.socketListener");
+var kAxiosCurrentReq = /* @__PURE__ */ Symbol("axios.http.currentReq");
 function handleSocketError(err) {
   const current = this[kAxiosCurrentReq];
   if (current && !current.destroyed) {
     current.destroy(err);
   }
 }
-var kAxiosInstalledTunnel = Symbol("axios.http.installedTunnel");
+var kAxiosInstalledTunnel = /* @__PURE__ */ Symbol("axios.http.installedTunnel");
 var tunnelingAgentCache = /* @__PURE__ */ new Map();
 var tunnelingAgentCacheUser = /* @__PURE__ */ new WeakMap();
 var directAgents = /* @__PURE__ */ new WeakMap();
@@ -20046,19 +20062,49 @@ var {
 
 // src/utils/api.ts
 var import_https2 = __toESM(require("https"));
+
+// src/utils/secret.ts
+function redactSecrets(text) {
+  return [process.env.API_SECRET, process.env.CMS_API_PASSWORD].filter((secret) => !!secret).flatMap((secret) => [secret, encodeURIComponent(secret)]).reduce((result, secret) => result.split(secret).join("***"), text);
+}
+
+// src/utils/api.ts
 function getCMSEndpoint(url2 = "") {
   const endpoint = process.env.SSD_API + url2;
   return endpoint.replace(/([^:]\/)\/+/g, "$1");
 }
+function isCMSUrl(endpoint) {
+  try {
+    return !!process.env.SSD_API && new URL(endpoint).origin === new URL(process.env.SSD_API).origin;
+  } catch {
+    return false;
+  }
+}
+function getCMSHeaders(endpoint) {
+  const password = process.env.CMS_API_PASSWORD;
+  return password && isCMSUrl(endpoint) ? { "X-API-Password": password } : {};
+}
+var insecure_tls_warned = false;
+function getHttpsAgent() {
+  if (process.env.CMS_INSECURE_TLS !== "true") {
+    return void 0;
+  }
+  if (!insecure_tls_warned) {
+    insecure_tls_warned = true;
+    console.warn(
+      "\u26A0\uFE0F CMS_INSECURE_TLS=true: TLS certificates of the CMS are not verified."
+    );
+  }
+  return new import_https2.default.Agent({ rejectUnauthorized: false });
+}
 async function fetchJSON(endpoint, options) {
   const timeout = Number(process.env.NEXT_PUBLIC_API_TIMEOUT) || 5e3;
-  const agent = new import_https2.default.Agent({
-    rejectUnauthorized: false
-  });
+  const url2 = endpoint.replace(/([^:]\/)\/+/g, "$1");
   try {
-    const response = await axios_default.get(endpoint.replace(/([^:]\/)\/+/g, "$1"), {
+    const response = await axios_default.get(url2, {
       timeout,
-      httpsAgent: agent
+      httpsAgent: getHttpsAgent(),
+      headers: getCMSHeaders(url2)
     });
     if (response?.data?.result === "success" || response?.status === 200) {
       return response?.data?.payload ?? response?.data;
@@ -20068,13 +20114,18 @@ async function fetchJSON(endpoint, options) {
     if (options?.silentNotFound && axios_default.isAxiosError(error) && error.response?.status === 404) {
       return null;
     }
-    console.error("fetchJSON error:", endpoint, error);
+    console.error(
+      "fetchJSON error:",
+      redactSecrets(url2),
+      redactSecrets(error instanceof Error ? error.message : String(error))
+    );
     return null;
   }
 }
 async function fetchFile(endpoint) {
   try {
     const response = await fetch(endpoint, {
+      headers: getCMSHeaders(endpoint),
       next: { tags: ["cached_files"] }
     });
     if (response.status !== 200) {
@@ -20087,6 +20138,77 @@ async function fetchFile(endpoint) {
     return null;
   }
 }
+
+// src/utils/hmac.ts
+var K = new Uint32Array([
+  1116352408,
+  1899447441,
+  3049323471,
+  3921009573,
+  961987163,
+  1508970993,
+  2453635748,
+  2870763221,
+  3624381080,
+  310598401,
+  607225278,
+  1426881987,
+  1925078388,
+  2162078206,
+  2614888103,
+  3248222580,
+  3835390401,
+  4022224774,
+  264347078,
+  604807628,
+  770255983,
+  1249150122,
+  1555081692,
+  1996064986,
+  2554220882,
+  2821834349,
+  2952996808,
+  3210313671,
+  3336571891,
+  3584528711,
+  113926993,
+  338241895,
+  666307205,
+  773529912,
+  1294757372,
+  1396182291,
+  1695183700,
+  1986661051,
+  2177026350,
+  2456956037,
+  2730485921,
+  2820302411,
+  3259730800,
+  3345764771,
+  3516065817,
+  3600352804,
+  4094571909,
+  275423344,
+  430227734,
+  506948616,
+  659060556,
+  883997877,
+  958139571,
+  1322822218,
+  1537002063,
+  1747873779,
+  1955562222,
+  2024104815,
+  2227730452,
+  2361852424,
+  2428436474,
+  2756734187,
+  3204031479,
+  3329325298
+]);
+
+// src/utils/auth.ts
+var max_age = 60 * 60 * 24 * 7;
 
 // src/response/responseContent.ts
 var import_fs2 = __toESM(require("fs"));
@@ -20104,9 +20226,6 @@ function getFileContent(site_id, content_type, folder, id) {
 }
 
 // src/lib/cache.ts
-var insecure_agent = new import_https3.default.Agent({
-  rejectUnauthorized: false
-});
 async function writeCache(file_path, data, lifetime = false) {
   const payload = {
     payload: data,
@@ -20563,6 +20682,21 @@ function pruneOrphans(temporary_folder, data) {
   );
 }
 
+// src/lib/lock.ts
+var locks = /* @__PURE__ */ new Map();
+function withLock(key, task) {
+  const previous = locks.get(key) ?? Promise.resolve();
+  const current = previous.then(task, task);
+  const settled = current.catch(() => void 0);
+  locks.set(key, settled);
+  settled.then(() => {
+    if (locks.get(key) === settled) {
+      locks.delete(key);
+    }
+  });
+  return current;
+}
+
 // src/lib/cms.ts
 function buildFullUrl(url2, site_id = "default") {
   if (!url2) {
@@ -20592,7 +20726,7 @@ async function fetchFromStatamic(sites, release = {}) {
 async function fetchFromRemote(temporary_folder, site_id = "default", content_type = "content", collection_id, id, options) {
   const base_url = getCMSEndpoint();
   const parts = [content_type, collection_id, id].filter(Boolean);
-  const endpoint = `${base_url}${parts.join("/")}?site_id=${site_id}&secret=${process.env.API_SECRET}`;
+  const endpoint = `${base_url}${parts.join("/")}?site_id=${site_id}`;
   const payload = await fetchJSON(endpoint, {
     silentNotFound: options?.silentNotFound
   });
@@ -20610,7 +20744,7 @@ async function fetchFromRemote(temporary_folder, site_id = "default", content_ty
 }
 async function fetchGlobalHandles(site_id = "default") {
   const base_url = getCMSEndpoint();
-  const endpoint = `${base_url}globals?site_id=${site_id}&secret=${process.env.API_SECRET}`;
+  const endpoint = `${base_url}globals?site_id=${site_id}`;
   const payload = await fetchJSON(endpoint, { silentNotFound: true });
   if (!Array.isArray(payload)) {
     return [];
@@ -20804,36 +20938,44 @@ async function rebuildCache(sites, release = {}) {
   }
   console.log("\u{1F504} Rebuilding cache for sites:", sites);
   const results = await Promise.all(
-    sites.map(async (site) => {
-      const name = "site::" + site;
-      const temporary_folder = `temp-${site}`;
-      try {
-        const mode = prepareTemporaryFolder(temporary_folder, site, release);
-        console.log(
-          `\u2139\uFE0F Rebuild mode for site ${site}: ${mode} (base: ${release.base ?? "-"}, release: ${release.release ?? "-"})`
-        );
-        const fetch_result = await fetchForSite(
-          temporary_folder,
-          site,
-          mode === "incremental" ? release.changes : void 0
-        );
-        if (fetch_result.every((result) => result.success === true)) {
-          writeRelease(temporary_folder, release.release);
-          await moveTemporaryFolder(temporary_folder, site);
-          return {
-            name,
-            success: true,
-            mode,
-            release: release.release ?? null,
-            result: fetch_result
-          };
-        }
-        return { name, success: false, mode, result: fetch_result };
-      } catch (e) {
-        console.error(`\u274C Error fetching site: ${site}`, e);
-        return { name, success: false, result: e };
-      }
-    })
+    sites.map(
+      (site) => (
+        // rebuilds of one site share its temporary folder: run them in turn;
+        // a CLI flush parallel to the server is not covered
+        withLock(`rebuild:${site}`, async () => {
+          const name = "site::" + site;
+          const temporary_folder = `temp-${site}`;
+          try {
+            const mode = prepareTemporaryFolder(temporary_folder, site, release);
+            console.log(
+              `\u2139\uFE0F Rebuild mode for site ${site}: ${mode} (base: ${release.base ?? "-"}, release: ${release.release ?? "-"})`
+            );
+            const fetch_result = await fetchForSite(
+              temporary_folder,
+              site,
+              mode === "incremental" ? release.changes : void 0
+            );
+            if (fetch_result.every((result) => result.success === true)) {
+              writeRelease(temporary_folder, release.release);
+              if (!await moveTemporaryFolder(temporary_folder, site)) {
+                return { name, success: false, mode, result: fetch_result };
+              }
+              return {
+                name,
+                success: true,
+                mode,
+                release: release.release ?? null,
+                result: fetch_result
+              };
+            }
+            return { name, success: false, mode, result: fetch_result };
+          } catch (e) {
+            console.error(`\u274C Error fetching site: ${site}`, e);
+            return { name, success: false, result: e };
+          }
+        })
+      )
+    )
   );
   return results;
 }

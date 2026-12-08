@@ -8,14 +8,11 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 import * as fs from 'fs';
-import https from 'https';
 import path from 'path';
 import { getCachedFilePath } from '../utils/filesystem';
 import { getCacheEndpoint } from '../utils/api';
+import { getInternalAuthHeaders } from '../utils/auth';
 import { getFileContent } from '../response/responseContent';
-const insecure_agent = new https.Agent({
-    rejectUnauthorized: false,
-});
 // read the data from the cache
 export function readCache() {
     return __awaiter(this, arguments, void 0, function* (site_id = 'default', content_type, folder = false, id = false, ignore_stale = false) {
@@ -23,8 +20,11 @@ export function readCache() {
         const endpoint = getCacheEndpoint('cache') +
             `?site_id=${site_id}&content_type=${content_type}&folder=${folder}&id=${id}&ignore_stale=${ignore_stale}`;
         try {
-            // @ts-expect-error -- agent is not part of the native fetch types but supported in Node.js
-            const response = yield fetch(endpoint, { next: { tags: ['cached_data'] }, agent: insecure_agent });
+            const response = yield fetch(endpoint, {
+                // on the server: lets the cache route serve protected sites to us
+                headers: getInternalAuthHeaders(),
+                next: { tags: ['cached_data'] },
+            });
             if (response.status !== 200) {
                 // eslint-disable-next-line no-console
                 console.error(`🚫 Cache read error at endpoint: ${endpoint} - Status: ${response.status}`);
@@ -47,21 +47,10 @@ export function readCache() {
         }
     });
 }
-export function readApiCache(file_name) {
-    return __awaiter(this, void 0, void 0, function* () {
-        // first try to read from the api cache
-        const result = readCache('global', 'api', false, file_name);
-        if (result) {
-            return result;
-        }
-        // fallback to the alternative location
-        return readCache('global', 'data', false, file_name);
-    });
-}
 /**
  * Read an API cache entry straight from disk.
  *
- * Unlike `readApiCache`, this deliberately avoids the self-HTTP roundtrip
+ * Deliberately avoids the self-HTTP roundtrip
  * against `NEXT_PUBLIC_URL/api/cache`. The data route runs inside the same
  * Next.js server that owns the cache files, so reading the filesystem directly
  * removes an entire class of failures (DNS/TLS/hairpin/CDN/timeouts) and works
@@ -72,7 +61,7 @@ export function readApiCache(file_name) {
  *  - bare JSON files (e.g. arrays written by external scripts) without expiry
  */
 export function readApiCacheFile(file_name) {
-    // mirror readApiCache's lookup order: 'api' folder first, 'data' as fallback
+    // lookup order: 'api' folder first, 'data' as fallback
     for (const content_type of ['api', 'data']) {
         const json = getFileContent('global', content_type, false, file_name);
         if (json === false) {

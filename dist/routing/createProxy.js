@@ -1,17 +1,19 @@
 import { NextResponse } from 'next/server';
-import { isAuthenticated } from '../utils/';
+import { auth_cookie, authCookieOptions, checkPassword, createAuthToken, isAuthenticated, } from '../utils/auth';
 export default function createProxy(config = {}) {
     var _a, _b;
     const valid_site_ids = ((_a = config.siteIds) === null || _a === void 0 ? void 0 : _a.slice()) || ((_b = process.env.SITE_IDS) === null || _b === void 0 ? void 0 : _b.split(',')) || [];
-    const default_site_id = config.defaultSiteId || process.env.DEFAULT_SITE_ID || valid_site_ids[0] || 'default';
-    const password_env = config.password || process.env.PASSWORD || '';
+    const default_site_id = config.defaultSiteId ||
+        process.env.DEFAULT_SITE_ID ||
+        valid_site_ids[0] ||
+        'default';
     const default_index = valid_site_ids.indexOf(default_site_id);
     if (default_index > -1) {
         valid_site_ids.splice(default_index, 1);
     }
     valid_site_ids.push('preview');
     return function proxy(request) {
-        var _a, _b;
+        var _a, _b, _c;
         const { pathname, search } = request.nextUrl;
         const host = request.headers.get('host') || 'localhost:3000';
         const protocol = host.includes('localhost') ? 'http' : 'https';
@@ -22,19 +24,15 @@ export default function createProxy(config = {}) {
         }
         const url = request.nextUrl.clone();
         const password = url.searchParams.get('password');
-        const existing_auth = (_a = request.cookies.get('site_auth')) === null || _a === void 0 ? void 0 : _a.value;
-        const auth_value = password || existing_auth || '';
+        const existing_auth = (_b = (_a = request.cookies.get(auth_cookie)) === null || _a === void 0 ? void 0 : _a.value) !== null && _b !== void 0 ? _b : '';
         const is_insecure_iframe = is_iframe && !is_secure;
-        if (password && password === password_env && !is_insecure_iframe) {
+        // `?password=` is how the CMS signs editors in (frontend redirect). It
+        // is swapped for a cookie right away so it does not stay in the URL.
+        const has_valid_password = !!password && checkPassword(password);
+        if (has_valid_password && !is_insecure_iframe) {
             url.searchParams.delete('password');
             const response = NextResponse.redirect(url);
-            response.cookies.set('site_auth', password, {
-                path: '/',
-                httpOnly: true,
-                secure: is_secure,
-                sameSite: is_secure ? 'none' : 'lax',
-                maxAge: 60 * 60 * 24 * 7,
-            });
+            response.cookies.set(auth_cookie, createAuthToken(), authCookieOptions(is_secure));
             return response;
         }
         let response;
@@ -52,13 +50,15 @@ export default function createProxy(config = {}) {
         response.headers.set('x-full-url', full_url);
         response.headers.set('x-pathname', pathname);
         response.headers.set('x-site-id', site_id);
-        response.headers.set('x-site-auth', isAuthenticated(auth_value, site_id) ? 'true' : 'false');
+        // without a cookie (http iframe) the password in the URL counts per request
+        const is_authenticated = has_valid_password || isAuthenticated(existing_auth, site_id);
+        response.headers.set('x-site-auth', is_authenticated ? 'true' : 'false');
         response.headers.delete('X-Frame-Options');
         response.headers.set('Content-Security-Policy', 'frame-ancestors *;');
         if (pathname.includes('/api')) {
             response.headers.set('Access-Control-Allow-Origin', '*');
             response.headers.set('Access-Control-Allow-Methods', 'GET,HEAD,PUT,PATCH,POST,DELETE');
-            response.headers.set('Access-Control-Allow-Headers', (_b = request.headers.get('Access-Control-Request-Headers')) !== null && _b !== void 0 ? _b : 'Content-Type');
+            response.headers.set('Access-Control-Allow-Headers', (_c = request.headers.get('Access-Control-Request-Headers')) !== null && _c !== void 0 ? _c : 'Content-Type');
             response.headers.set('locale', site_id);
         }
         return response;

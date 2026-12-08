@@ -8,6 +8,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 import { getAPI } from '../lib/cms';
+import { isRequestAuthorized, unauthorized } from '../utils/auth';
 // CMS route below the API base: path segments of plain names, optionally a
 // simple query string. No traversal, no absolute URLs.
 const route_pattern = /^[\w-]+(\/[\w-]+)*(\?[\w=&.,-]*)?$/;
@@ -28,6 +29,10 @@ export default function responseLiveData(req) {
             return new Response(null, {
                 status: 404,
             });
+        }
+        // live data has no site: it is protected when the whole dashboard is
+        if (!isRequestAuthorized(req)) {
+            return unauthorized();
         }
         try {
             const data = yield getAPI(route, true, lifetime);

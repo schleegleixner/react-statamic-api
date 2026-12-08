@@ -62,7 +62,9 @@ export const categorizeSeriesData = (series, timeline, split = false, current_ye
         });
         const categorized_data = timeline.map(year => { var _a; return (_a = data_map.get(year)) !== null && _a !== void 0 ? _a : null; });
         if (!split) {
-            return hasData(categorized_data) ? Object.assign(Object.assign({}, serie), { data: categorized_data }) : [];
+            return hasData(categorized_data)
+                ? Object.assign(Object.assign({}, serie), { data: categorized_data })
+                : [];
         }
         const past_data = timeline.map((year, i) => year <= actual_year ? categorized_data[i] : null);
         const future_data = timeline.map((year, i) => year >= actual_year ? categorized_data[i] : null);
@@ -73,7 +75,10 @@ export const categorizeSeriesData = (series, timeline, split = false, current_ye
         ].filter(Boolean);
     });
 };
-// calculate a nice minimum for chart axes
+/**
+ * Calculate a nice minimum for chart axes.
+ * @deprecated Unused by the dashboards, removed in 2.0.
+ */
 export const axisMinimum = (axisValues) => {
     const realMin = axisValues.min;
     if (!isFinite(realMin) || realMin <= 0) {

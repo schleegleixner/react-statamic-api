@@ -10,6 +10,8 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import { checkSecret } from '../utils/api';
 import { fetchFromStatamic } from '../lib/cms';
 import { parseRelease } from '../lib/incremental';
+import { getRequestSecret } from '../utils/secret';
+import invalidateNextCache from '../server/invalidateNextCache';
 function withCors(body, status, extra_headers = {}) {
     return new Response(body, {
         status,
@@ -18,24 +20,27 @@ function withCors(body, status, extra_headers = {}) {
 }
 export default function responseFlush(req) {
     return __awaiter(this, void 0, void 0, function* () {
-        var _a, _b, _c;
-        const { searchParams } = new URL(req.url);
-        const secret = (_a = searchParams.get('secret')) !== null && _a !== void 0 ? _a : '';
+        var _a, _b;
+        const secret = getRequestSecret(req);
         let body = null;
         // sites and release info come from the JSON body (optional)
         try {
             body = yield req.json();
         }
-        catch (_d) {
+        catch (_c) {
             body = null;
         }
         const sites = Array.isArray(body === null || body === void 0 ? void 0 : body.sites)
             ? body.sites
-            : ((_c = (_b = process.env.SITE_IDS) === null || _b === void 0 ? void 0 : _b.split(',')) !== null && _c !== void 0 ? _c : ['default']);
+            : ((_b = (_a = process.env.SITE_IDS) === null || _a === void 0 ? void 0 : _a.split(',')) !== null && _b !== void 0 ? _b : ['default']);
         if (!checkSecret(secret)) {
             return withCors(JSON.stringify({ message: 'Unauthorized' }), 401);
         }
         const result = yield fetchFromStatamic(sites, parseRelease(body));
+        // pages rendered from the old cache must not outlive it
+        if (result.success) {
+            yield invalidateNextCache();
+        }
         return withCors(JSON.stringify(result), 200);
     });
 }

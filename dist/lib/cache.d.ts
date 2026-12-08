@@ -1,5 +1,4 @@
 export declare function readCache(site_id: string | undefined, content_type: string, folder?: string | boolean, id?: string | number | boolean, ignore_stale?: boolean): Promise<any>;
-export declare function readApiCache(file_name: string): Promise<any>;
 export interface CachedApiFile {
     data: any;
     expired: boolean;
@@ -7,7 +6,7 @@ export interface CachedApiFile {
 /**
  * Read an API cache entry straight from disk.
  *
- * Unlike `readApiCache`, this deliberately avoids the self-HTTP roundtrip
+ * Deliberately avoids the self-HTTP roundtrip
  * against `NEXT_PUBLIC_URL/api/cache`. The data route runs inside the same
  * Next.js server that owns the cache files, so reading the filesystem directly
  * removes an entire class of failures (DNS/TLS/hairpin/CDN/timeouts) and works

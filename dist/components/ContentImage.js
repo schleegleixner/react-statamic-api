@@ -52,10 +52,9 @@ export default function ContentImage({ src, site_id, alt = null, width = 1920, h
             const image_width = width || meta.width;
             const image_height = height ||
                 Math.round(image_width / (typeof aspect_ratio === 'number' ? aspect_ratio : 1));
-            setSrcSet(sizes
-                .map(size => `/images/${encodeURIComponent(meta.file_name)}?w=${size} ${size}w`)
-                .join(', '));
-            setFilePath(`/images/${encodeURIComponent(meta.file_name)}?w=${image_width}&h=${image_height}&site_id=${active_site_id}`);
+            const imageUrl = (params) => `/images/${encodeURIComponent(meta.file_name)}?${new URLSearchParams(Object.assign(Object.assign({}, params), { site_id: active_site_id }))}`;
+            setSrcSet(sizes.map(size => `${imageUrl({ w: size })} ${size}w`).join(', '));
+            setFilePath(imageUrl({ w: image_width, h: image_height }));
         }
     }, [meta, width, height, aspect_ratio, active_site_id]);
     if (has_error || (meta === false && file_path === null)) {

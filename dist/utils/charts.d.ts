@@ -8,6 +8,10 @@ export declare const getSplitSeries: (data: InputDataType[], property: keyof Inp
     }[];
 };
 export declare const categorizeSeriesData: (series: SeriesOption[], timeline: number[], split?: boolean, current_year?: number | null) => SeriesOption[];
+/**
+ * Calculate a nice minimum for chart axes.
+ * @deprecated Unused by the dashboards, removed in 2.0.
+ */
 export declare const axisMinimum: (axisValues: {
     min: number;
     max: number;

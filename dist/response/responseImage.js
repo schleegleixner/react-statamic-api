@@ -9,6 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import getProcessedImageData from '../server/getProcessedImageData';
 import { isSafeSegment, isSafeSiteId } from '../utils/filesystem';
+import { isRequestAuthorized, unauthorized } from '../utils/auth';
 const max_dimension = 4096;
 // parse a numeric query parameter and keep it within sane bounds
 function clampParam(value, min, max) {
@@ -33,6 +34,9 @@ export default function responseImage(name, req, sharp) {
             return new Response(null, {
                 status: 404,
             });
+        }
+        if (!isRequestAuthorized(req, site_id)) {
+            return unauthorized();
         }
         const result = yield getProcessedImageData(site_id, sharp, file_name, width, height, quality);
         if (!result) {

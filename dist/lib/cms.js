@@ -17,6 +17,7 @@ import pLimit from 'p-limit';
 import { sanitizeString } from '../utils/sanitize';
 import { getFileContent } from '../response/responseContent';
 import { fileNameFromPath, needsTransfer, prepareTemporaryFolder, pruneOrphans, writeRelease, } from './incremental';
+import { withLock } from './lock';
 function buildFullUrl(url, site_id = 'default') {
     if (!url) {
         return null;
@@ -48,7 +49,7 @@ function fetchFromRemote(temporary_folder_1) {
     return __awaiter(this, arguments, void 0, function* (temporary_folder, site_id = 'default', content_type = 'content', collection_id, id, options) {
         const base_url = getCMSEndpoint();
         const parts = [content_type, collection_id, id].filter(Boolean);
-        const endpoint = `${base_url}${parts.join('/')}?site_id=${site_id}&secret=${process.env.API_SECRET}`;
+        const endpoint = `${base_url}${parts.join('/')}?site_id=${site_id}`;
         const payload = yield fetchJSON(endpoint, {
             silentNotFound: options === null || options === void 0 ? void 0 : options.silentNotFound,
         });
@@ -64,7 +65,7 @@ function fetchFromRemote(temporary_folder_1) {
 function fetchGlobalHandles() {
     return __awaiter(this, arguments, void 0, function* (site_id = 'default') {
         const base_url = getCMSEndpoint();
-        const endpoint = `${base_url}globals?site_id=${site_id}&secret=${process.env.API_SECRET}`;
+        const endpoint = `${base_url}globals?site_id=${site_id}`;
         const payload = (yield fetchJSON(endpoint, { silentNotFound: true }));
         if (!Array.isArray(payload)) {
             return [];
@@ -273,7 +274,10 @@ export function rebuildCache(sites_1) {
         }
         // eslint-disable-next-line no-console
         console.log('🔄 Rebuilding cache for sites:', sites);
-        const results = yield Promise.all(sites.map((site) => __awaiter(this, void 0, void 0, function* () {
+        const results = yield Promise.all(sites.map(site => 
+        // rebuilds of one site share its temporary folder: run them in turn;
+        // a CLI flush parallel to the server is not covered
+        withLock(`rebuild:${site}`, () => __awaiter(this, void 0, void 0, function* () {
             var _a, _b, _c;
             const name = 'site::' + site;
             // one temporary folder per site, so parallel rebuilds can't mix
@@ -286,7 +290,9 @@ export function rebuildCache(sites_1) {
                 // check if any step failed
                 if (fetch_result.every(result => result.success === true)) {
                     writeRelease(temporary_folder, release.release);
-                    yield moveTemporaryFolder(temporary_folder, site);
+                    if (!(yield moveTemporaryFolder(temporary_folder, site))) {
+                        return { name, success: false, mode, result: fetch_result };
+                    }
                     return {
                         name,
                         success: true,
@@ -302,7 +308,7 @@ export function rebuildCache(sites_1) {
                 console.error(`❌ Error fetching site: ${site}`, e);
                 return { name, success: false, result: e };
             }
-        })));
+        }))));
         return results;
     });
 }

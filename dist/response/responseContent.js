@@ -9,6 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import fs from 'fs';
 import { getCachedFilePath, isInsideCache, isSafeSegment, isSafeSiteId, } from '../utils/filesystem';
+import { isRequestAuthorized, unauthorized } from '../utils/auth';
 // everything the cache holds as JSON; files (images, source) are not served here
 const content_types = [
     'content',
@@ -43,6 +44,9 @@ export default function responseContent(req) {
             !isValidPart(id) ||
             !isInsideCache(getCachedFilePath(site_id, content_type, folder, id), site_id, content_type)) {
             return new Response(null, { status: 404 });
+        }
+        if (!isRequestAuthorized(req, site_id)) {
+            return unauthorized();
         }
         try {
             const json_data = getFileContent(site_id, content_type, folder, id);

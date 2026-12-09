@@ -26,7 +26,9 @@ Die Apps binden die Bibliothek an vier Stellen ein:
 
 Die Icon-Route gibt es in drei Varianten: Aschaffenburg nutzt die eigene `IconFactory`, Remscheid und Frankfurt mischen `IconMapping` mit `react-adobe-icons-package`, Marburg mit `react-icons-package`. Der Proxy-Matcher ist in allen vier Apps derselbe.
 
-Die Härtung aus 1.13.1 ist in keiner App installiert.
+Die Härtung aus 1.13.1 ist seit dem 08.12.2026 in allen vier App-Repos eingetragen.
+
+Aschaffenburg (Frontend und CMS) ist ein Arbeitsstand in Entwicklung (Branch `feat/unified-topics`). Marburg, Remscheid und Frankfurt sollen auf einem vergleichbaren, sauberen Stand sein. Umstellungen wie 1.14 starten deshalb in Remscheid, nicht in Aschaffenburg.
 
 Dazu kommen rund 120 (Aschaffenburg) bzw. 110 (Marburg) Dateien, die Typen, Hooks und Helfer importieren, vor allem `TileProps`, `TilePayloadType`, `useLiveData`, `getRows`, `getString`.
 
@@ -149,7 +151,7 @@ Ohne API-Bruch, Aufwand geschätzt (S = Stunden, M = ein bis zwei Tage). ✅ = i
 | ✅ Vitest für Pfad-Wächter und reine Funktionen, Action für Lint, Typecheck, Tests                                                 | M       |
 | ✅ `docs/routing.md`: Matcher und neue Routen                                                                                      | S       |
 
-Apps: Route-Dateien auf die Re-Exporte umstellen ([Routing](routing.md#fertige-routen)), `cli/flush.ts` und `/api/revalidate` entfernen, Marburg-`ContentImage` durch die Paket-Version ersetzen, Remscheid auf `createProxy()` umstellen, Dockerfiles auf Node 22.
+Apps (Reihenfolge: Remscheid, dann Frankfurt und Marburg, Aschaffenburg mit seinem Arbeitsstand): Route-Dateien auf die Re-Exporte umstellen ([Routing](routing.md#fertige-routen)), `cli/flush.ts` und `/api/revalidate` entfernen, Marburg-`ContentImage` durch die Paket-Version ersetzen, Remscheid auf `createProxy()` umstellen, Dockerfiles auf Node 22.
 
 Parallel in `sdd-statamic-core` (eigenes Release): Flush-Secret als `Authorization: Bearer` senden. Umgesetzt im Branch `feat/flush-secret-header` des Addons, noch nicht veröffentlicht. Für Frontends vor 1.14 gibt es dort den Schalter `SMART_DATA_DASHBOARD_FLUSH_SECRET_IN_QUERY=true`. Reihenfolge beim Ausrollen: erst die Apps auf 1.14 (nehmen beide Formen an), dann das Addon. `API_PASSWORD` im CMS erst setzen, wenn die jeweilige App 1.14 hat und `CMS_API_PASSWORD` kennt.
 

@@ -20596,15 +20596,27 @@ var release_file = "release.json";
 function toString3(value) {
   return typeof value === "string" && value !== "" ? value : void 0;
 }
-function readRelease(site_id) {
+function readReleaseInfo(site_id) {
+  const root = getCacheRootPath(site_id);
   try {
-    const json = JSON.parse(
-      import_fs4.default.readFileSync(`${getCacheRootPath(site_id)}/${release_file}`, "utf8")
-    );
-    return toString3(json?.release) ?? null;
+    const json = JSON.parse(import_fs4.default.readFileSync(`${root}/${release_file}`, "utf8"));
+    return {
+      release: toString3(json?.release) ?? null,
+      updated_at: toString3(json?.updated_at) ?? null
+    };
   } catch {
-    return null;
+    try {
+      return {
+        release: null,
+        updated_at: import_fs4.default.statSync(root).mtime.toISOString()
+      };
+    } catch {
+      return null;
+    }
   }
+}
+function readRelease(site_id) {
+  return readReleaseInfo(site_id)?.release ?? null;
 }
 function writeRelease(folder, release) {
   const file_path = `${getCacheRootPath(folder)}/${release_file}`;

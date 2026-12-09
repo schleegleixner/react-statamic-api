@@ -13,6 +13,7 @@ Sicherheits- und Aufräum-Release. Die Schnittstelle bleibt kompatibel; was sich
 - **`CMS_INSECURE_TLS`:** schaltet die Zertifikatsprüfung für lokale Setups ab.
 - **Passwortschutz in den Routen:** `/api/cache`, `/images`, `/download` und `/api/data` verlangen bei geschützten Sites das Login-Cookie. Siehe [Passwortschutz](routing.md#passwortschutz).
 - **Login-Limit:** `/api/auth` antwortet nach 10 Fehlversuchen pro Minute und Adresse mit 429.
+- **Health-Route:** `routes/health` liefert Version, Release und Flush-Zeit je Site sowie den Stand der Schutzmechanismen, nur mit dem Flush-Secret. Siehe [Routing](routing.md#health).
 - **Tests und CI:** Vitest, GitHub Action für Lint, Typecheck, Tests und Build.
 
 ### Geändert

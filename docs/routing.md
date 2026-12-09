@@ -21,15 +21,16 @@ Der Matcher nimmt die Routen der Bibliothek, Next-Interna und `.well-known` vom 
 
 Die Bibliothek liefert die Route-Handler fertig aus. Eine Route-Datei besteht aus einem Re-Export:
 
-| Datei im Dashboard           | Inhalt                                                                            | Liefert                                          |
-| ---------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `app/api/cache/route.ts`     | `export { GET } from '@schleegleixner/react-statamic-api/routes/cache'`           | Gecachte CMS-Inhalte                             |
-| `app/api/data/route.ts`      | `export { GET } from '@schleegleixner/react-statamic-api/routes/data'`            | Live-Daten (`route`, `lifetime`)                 |
-| `app/api/flush/route.ts`     | `export { POST, OPTIONS } from '@schleegleixner/react-statamic-api/routes/flush'` | Cache-Rebuild ([Cache](cache.md#flush-endpunkt)) |
-| `app/api/auth/route.ts`      | `export { POST } from '@schleegleixner/react-statamic-api/routes/auth'`           | Passwort-Cookie                                  |
-| `app/download/[id]/route.ts` | `export { GET } from '@schleegleixner/react-statamic-api/routes/download'`        | Gecachte Quelldatei                              |
-| `app/images/[id]/route.ts`   | `export { GET } from '@schleegleixner/react-statamic-api/routes/image'`           | Mit `sharp` skalierte Bilder                     |
-| `app/api/icon/[id]/route.ts` | siehe unten                                                                       | SVG-Icon als PNG, für die Icon-Vorschau im CMS   |
+| Datei im Dashboard           | Inhalt                                                                            | Liefert                                              |
+| ---------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `app/api/cache/route.ts`     | `export { GET } from '@schleegleixner/react-statamic-api/routes/cache'`           | Gecachte CMS-Inhalte                                 |
+| `app/api/data/route.ts`      | `export { GET } from '@schleegleixner/react-statamic-api/routes/data'`            | Live-Daten (`route`, `lifetime`)                     |
+| `app/api/flush/route.ts`     | `export { POST, OPTIONS } from '@schleegleixner/react-statamic-api/routes/flush'` | Cache-Rebuild ([Cache](cache.md#flush-endpunkt))     |
+| `app/api/health/route.ts`    | `export { GET } from '@schleegleixner/react-statamic-api/routes/health'`          | Zustand der App für das CMS, siehe [Health](#health) |
+| `app/api/auth/route.ts`      | `export { POST } from '@schleegleixner/react-statamic-api/routes/auth'`           | Passwort-Cookie                                      |
+| `app/download/[id]/route.ts` | `export { GET } from '@schleegleixner/react-statamic-api/routes/download'`        | Gecachte Quelldatei                                  |
+| `app/images/[id]/route.ts`   | `export { GET } from '@schleegleixner/react-statamic-api/routes/image'`           | Mit `sharp` skalierte Bilder                         |
+| `app/api/icon/[id]/route.ts` | siehe unten                                                                       | SVG-Icon als PNG, für die Icon-Vorschau im CMS       |
 
 Der Name des dynamischen Segments ist frei (`[id]`, `[name]`); die Routen lesen den ersten Parameter.
 
@@ -47,6 +48,32 @@ export const GET = createIconRoute(iconMap, Placeholder)
 ```
 
 Bild- und Icon-Route importieren `sharp` selbst; das Paket ist Peer-Dependency.
+
+## Health
+
+`GET /api/health` beschreibt den Zustand der App. Die Route verlangt das Flush-Secret (`Authorization: Bearer <API_SECRET>`), sonst antwortet sie mit 401. `sdd-statamic-core` zeigt die Antwort im Status-Widget des CMS.
+
+```json
+{
+  "status": "ok",
+  "version": "1.14.0",
+  "time": "2026-12-09T11:00:00.000Z",
+  "sites": [
+    {
+      "site_id": "default",
+      "cached": true,
+      "release": "r42",
+      "updated_at": "2026-12-09T10:00:00.000Z",
+      "password_protected": false
+    }
+  ],
+  "config": { "cms_api_password": true, "insecure_tls": false }
+}
+```
+
+- `status` ist `degraded`, sobald einer Site aus `SITE_IDS` der Cache fehlt.
+- `release` und `updated_at` stammen vom letzten Flush. Ohne Release-Angabe (CLI, älteres CMS) steht in `updated_at` die Änderungszeit des Cache-Ordners.
+- `config` nennt nur, ob etwas gesetzt ist, nie die Werte.
 
 ## Passwortschutz
 
@@ -72,6 +99,7 @@ Die `response*`-Funktionen bleiben exportiert, falls eine Route mehr tun soll al
 | `responseLiveData` | `(req)`                                |
 | `responseFlush`    | `(req)`                                |
 | `responseAuth`     | `(req)`                                |
+| `responseHealth`   | `(req)`                                |
 | `responseDownload` | `(file_name)`                          |
 | `responseImage`    | `(file_name, req, sharp)`              |
 | `responseIcon`     | `(id, req, sharp, iconMap, fallback?)` |

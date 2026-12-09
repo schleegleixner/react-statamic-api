@@ -1,5 +1,10 @@
 import { FlushChanges, FlushRelease, RebuildMode } from '../types/cms';
 export declare function parseRelease(body: any): FlushRelease;
+export interface ReleaseInfo {
+    release: string | null;
+    updated_at: string | null;
+}
+export declare function readReleaseInfo(site_id: string): ReleaseInfo | null;
 export declare function readRelease(site_id: string): string | null;
 export declare function writeRelease(folder: string, release?: string): void;
 export declare function prepareTemporaryFolder(temporary_folder: string, site_id: string, release: FlushRelease): RebuildMode;

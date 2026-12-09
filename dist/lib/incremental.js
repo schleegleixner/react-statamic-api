@@ -27,16 +27,35 @@ export function parseRelease(body) {
             : undefined,
     };
 }
+// Release stamp of a site's cache. Caches written without a release (CLI,
+// older CMS) carry no stamp: the folder's modification time stands in then.
+// Returns null when the site has no cache at all.
+export function readReleaseInfo(site_id) {
+    var _a, _b;
+    const root = getCacheRootPath(site_id);
+    try {
+        const json = JSON.parse(fs.readFileSync(`${root}/${release_file}`, 'utf8'));
+        return {
+            release: (_a = toString(json === null || json === void 0 ? void 0 : json.release)) !== null && _a !== void 0 ? _a : null,
+            updated_at: (_b = toString(json === null || json === void 0 ? void 0 : json.updated_at)) !== null && _b !== void 0 ? _b : null,
+        };
+    }
+    catch (_c) {
+        try {
+            return {
+                release: null,
+                updated_at: fs.statSync(root).mtime.toISOString(),
+            };
+        }
+        catch (_d) {
+            return null;
+        }
+    }
+}
 // Release id the cache of a site currently represents, or null when unknown.
 export function readRelease(site_id) {
-    var _a;
-    try {
-        const json = JSON.parse(fs.readFileSync(`${getCacheRootPath(site_id)}/${release_file}`, 'utf8'));
-        return (_a = toString(json === null || json === void 0 ? void 0 : json.release)) !== null && _a !== void 0 ? _a : null;
-    }
-    catch (_b) {
-        return null;
-    }
+    var _a, _b;
+    return (_b = (_a = readReleaseInfo(site_id)) === null || _a === void 0 ? void 0 : _a.release) !== null && _b !== void 0 ? _b : null;
 }
 // Stamp a cache folder with its release. Without a release the stamp is
 // removed, so the next flush can't mistake the folder for a known base.

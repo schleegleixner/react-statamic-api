@@ -35,16 +35,39 @@ export function parseRelease(body: any): FlushRelease {
   }
 }
 
+export interface ReleaseInfo {
+  release: string | null
+  updated_at: string | null
+}
+
+// Release stamp of a site's cache. Caches written without a release (CLI,
+// older CMS) carry no stamp: the folder's modification time stands in then.
+// Returns null when the site has no cache at all.
+export function readReleaseInfo(site_id: string): ReleaseInfo | null {
+  const root = getCacheRootPath(site_id)
+
+  try {
+    const json = JSON.parse(fs.readFileSync(`${root}/${release_file}`, 'utf8'))
+
+    return {
+      release: toString(json?.release) ?? null,
+      updated_at: toString(json?.updated_at) ?? null,
+    }
+  } catch {
+    try {
+      return {
+        release: null,
+        updated_at: fs.statSync(root).mtime.toISOString(),
+      }
+    } catch {
+      return null
+    }
+  }
+}
+
 // Release id the cache of a site currently represents, or null when unknown.
 export function readRelease(site_id: string): string | null {
-  try {
-    const json = JSON.parse(
-      fs.readFileSync(`${getCacheRootPath(site_id)}/${release_file}`, 'utf8'),
-    )
-    return toString(json?.release) ?? null
-  } catch {
-    return null
-  }
+  return readReleaseInfo(site_id)?.release ?? null
 }
 
 // Stamp a cache folder with its release. Without a release the stamp is

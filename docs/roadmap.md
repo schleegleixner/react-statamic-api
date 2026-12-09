@@ -164,7 +164,7 @@ Hinweise zu den drei Sicherheitspunkten:
 - **Umfang:** 1.14 enthält alle Punkte in einem Release (entschieden am 08.12.2026). Es wird nicht in 1.14 und 1.15 geteilt.
 - **Verhaltensänderungen in 1.14:** CMS-Anfragen prüfen Zertifikate. Die Dateidownloads beim Flush und der Zugriff auf `/api/cache` taten das schon vorher, der Schalter betrifft nur die JSON-Anfragen an das CMS. Der Rückgabewert von `moveTemporaryFolder` wird ausgewertet: Scheitert das Veröffentlichen, meldet der Flush einen Fehler statt Erfolg.
 
-Nicht Teil von 1.14: ESLint Flat Config und TypeScript 6 in Marburg und Frankfurt. Das sind eigene Vorhaben je App und sollten kein Bibliotheks-Release aufhalten. Tailwind 4 ist dort seit dem 08.12.2026 migriert (uncommittet, visuelle Prüfung offen).
+Nicht Teil von 1.14: ESLint Flat Config und TypeScript 6 in Marburg und Frankfurt. Das sind eigene Vorhaben je App und sollten kein Bibliotheks-Release aufhalten. Tailwind 4 ist dort auf `develop` committet (Stand 09.12.2026), Marburg hat dabei die Fokus-Stile von Remscheid bekommen. Offen ist die Sichtprüfung im Browser.
 
 ### Phase 2: Aufräumen (2.0)
 

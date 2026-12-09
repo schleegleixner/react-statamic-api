@@ -13,20 +13,20 @@ Konzept für die nächsten Versionen von `@schleegleixner/react-statamic-api`. G
 
 Die Apps binden die Bibliothek an vier Stellen ein:
 
-| Stelle                                    | Aschaffenburg                        | Marburg                         | Remscheid                       | Frankfurt                       |
-| ----------------------------------------- | ------------------------------------ | ------------------------------- | ------------------------------- | ------------------------------- |
-| `proxy.ts`                                | `createProxy()`                      | identisch                       | eigene Kopie ohne `createProxy` | identisch                       |
-| Routen (`/api/*`, `/images`, `/download`) | 7 Dateien, je ein `response*`-Aufruf | 6 identisch, Icon anders        | 6 identisch, Icon anders        | 6 identisch, Icon anders        |
-| `/api/revalidate`                         | vorhanden (S8)                       | fehlt                           | vorhanden (S8)                  | fehlt                           |
-| `cli/flush.ts`                            | Kopie der Paket-CLI                  | identische Kopie                | identische Kopie                | identische Kopie                |
-| `sw.ts`                                   | `setupServiceWorker`                 | identisch                       | identisch                       | weicht leicht ab                |
-| Paketversion (Lockfile)                   | `^1.13.0` (1.13.0)                   | `^1.12.0` (1.12.0)              | `^1.9.1` (1.13.0)               | `^1.11.0` (1.13.0)              |
-| Toolchain                                 | Tailwind 4, TS 6, Flat Config        | Tailwind 3, TS 5.9, `.eslintrc` | Tailwind 4, TS 6, Flat Config   | Tailwind 3, TS 5.9, `.eslintrc` |
-| Dockerfile                                | Node 22                              | Node 18                         | Node 18                         | Node 18                         |
+| Stelle                                    | Aschaffenburg                        | Marburg                  | Remscheid                       | Frankfurt                |
+| ----------------------------------------- | ------------------------------------ | ------------------------ | ------------------------------- | ------------------------ |
+| `proxy.ts`                                | `createProxy()`                      | identisch                | eigene Kopie ohne `createProxy` | identisch                |
+| Routen (`/api/*`, `/images`, `/download`) | 7 Dateien, je ein `response*`-Aufruf | 6 identisch, Icon anders | 6 identisch, Icon anders        | 6 identisch, Icon anders |
+| `/api/revalidate`                         | vorhanden (S8)                       | fehlt                    | vorhanden (S8)                  | fehlt                    |
+| `cli/flush.ts`                            | Kopie der Paket-CLI                  | identische Kopie         | identische Kopie                | identische Kopie         |
+| `sw.ts`                                   | `setupServiceWorker`                 | identisch                | identisch                       | weicht leicht ab         |
+| Paketversion (Lockfile)                   | `^1.13.1` (1.13.1)                   | identisch                | identisch                       | identisch                |
+| Toolchain                                 | Tailwind 4, TS 6, Flat Config        | identisch                | identisch                       | identisch                |
+| Dockerfile                                | Node 22, BuildKit-Secret             | bytegleich               | bytegleich                      | bytegleich               |
 
 Die Icon-Route gibt es in drei Varianten: Aschaffenburg nutzt die eigene `IconFactory`, Remscheid und Frankfurt mischen `IconMapping` mit `react-adobe-icons-package`, Marburg mit `react-icons-package`. Der Proxy-Matcher ist in allen vier Apps derselbe.
 
-Die Härtung aus 1.13.1 ist seit dem 08.12.2026 in allen vier App-Repos eingetragen.
+Die Härtung aus 1.13.1 ist seit dem 09.12.2026 in allen vier App-Repos committet, aber weder gepusht noch ausgerollt. Toolchain, Lint-Regeln, Git-Hooks und Dockerfile sind seit dem 09.12.2026 in allen vier Apps gleich, siehe [Toolchain der Apps](#toolchain-der-apps).
 
 Aschaffenburg (Frontend und CMS) ist ein Arbeitsstand in Entwicklung (Branch `feat/unified-topics`). Marburg, Remscheid und Frankfurt sollen auf einem vergleichbaren, sauberen Stand sein. Umstellungen wie 1.14 starten deshalb in Remscheid, nicht in Aschaffenburg.
 
@@ -105,10 +105,29 @@ Eine gemeinsame Ursache trägt S1, S2 und S6: Pfade entstehen durch `join('/')` 
 
 - **Lokale Kopien entfernen:** `cli/flush.ts` gibt es als `react-statamic-flush` im Paket; die Kopie ist in allen vier Apps identisch. Marburg hält eine eigene `ContentImage`, die der Paket-Version bis auf einen Parameter gleicht.
 - **Remscheid-Proxy:** `proxy.ts` ist eine ältere Kopie der Proxy-Logik statt `createProxy()`. Sie setzt `x-site-auth` nicht (das Layout prüft das Cookie selbst) und enthält einen vergessenen Debug-Log, der bei jeder Anfrage schreibt. Auf `createProxy()` umstellen, Layout angleichen.
-- **Versionen angleichen:** Marburg und Frankfurt stehen auf Tailwind 3, TypeScript 5.9 und `.eslintrc`; Aschaffenburg und Remscheid auf Tailwind 4, TypeScript 6 und Flat Config. Die Dockerfiles von Marburg, Remscheid und Frankfurt nutzen Node 18, während Next 16 laut Aschaffenburg-Anleitung Node ≥ 20.9 braucht. Das Marburg-Dockerfile ruft `yarn build` ohne `yarn.lock` auf. `next lint` in den Skripten von Marburg und Frankfurt gibt es in Next 16 nicht mehr. Die Paketversion ist in drei Apps per Lockfile 1.13.0, in Marburg 1.12.0; die Bereiche in der `package.json` reichen von `^1.9.1` bis `^1.13.0`.
+- **Versionen angleichen:** erledigt am 09.12.2026, siehe [Toolchain der Apps](#toolchain-der-apps).
 - **Skripte und `.env.example` vereinheitlichen:** `flush` heißt in Aschaffenburg „CMS holen", in Marburg und Remscheid „Ordner löschen", Frankfurt hat kein Flush-Skript. Die `SET_*`-Variablen stehen nur in der Vorlage von Aschaffenburg vollständig, Remscheid kennt `SET_GLOBAL`, Marburg und Frankfurt keine davon.
 - **Proxy-Matcher:** Alle vier Apps nutzen denselben Matcher, aber einen anderen als `docs/routing.md` zeigt. Exportieren lässt er sich nicht: Next wertet `config.matcher` statisch aus und ignoriert importierte Werte. Stattdessen die Dokumentation auf den tatsächlichen Matcher bringen.
 - **Gemeinsame UI:** 220 gemeinsame Pfade in `components`, `hooks`, `utils`, `types`, `mapping`; 94 identisch, 126 auseinandergelaufen. Das ist der eigentliche Pflegeaufwand, siehe [Phase 3](#phase-3-dashboard-baukasten).
+
+### Toolchain der Apps
+
+Stand 09.12.2026, in allen vier Apps committet (Aschaffenburg auf `feat/unified-topics`, die anderen auf `develop`), nicht gepusht.
+
+- **Gleiche Dateien:** `eslint.config.mjs`, `.lintstagedrc.js`, `commitlint.config.js`, `tsconfig.json`, `.nvmrc` (Node 22), `Dockerfile`, `.dockerignore`, `.husky/pre-commit` und `.husky/commit-msg` sind bytegleich.
+- **Gleiche Versionen:** Next 16.4.6, ESLint 10 mit `eslint-config-next` 16.4.6, TypeScript 6.0.3, Tailwind 4.3.5. Skripte `lint`, `typecheck` und `build` (Webpack) sowie `engines` (Node ≥ 20.9) sind gleich.
+- **Lint:** In allen vier Apps 0 Fehler und 0 Warnungen, ohne `eslint-disable`. Die Funde der React-Compiler-Regeln (`react-hooks` v7) sind nach dem Muster aus Aschaffenburg behoben: abgeleiteter State statt Effekt, Komponenten auf Modulebene, `useIsClient` statt Mounted-Flag. Typecheck und Build laufen durch, die Hauptseiten liefern im Produktions-Build 200 ohne Serverfehler.
+- **Git-Hooks:** `pre-commit` führt lint-staged aus (`eslint --fix` auf geänderte Dateien), `commit-msg` prüft Conventional Commits. Vorher waren sie in Remscheid, Marburg und Frankfurt nicht vorhanden und in Aschaffenburg auskommentiert.
+- **Dockerfile:** dreistufig auf `node:22-alpine`, Standalone-Ausgabe, eigener Nutzer, Cache als Volume. Die `.npmrc` für das private Paket kommt als BuildKit-Secret (`docker build --secret id=npmrc,src=.npmrc …`) und landet nicht im Image. **Ungetestet:** Lokal ist kein Docker installiert. Live wird weiter per systemd mit `npm ci && npm run build` ausgerollt.
+
+**Offen: Sichtprüfung im Browser.** Der Refactor ändert in einigen Kacheln das Verhalten beim ersten Rendern. Zu prüfen, jeweils mit Blick in die Browser-Konsole:
+
+- SDG-Ziel- und Dimensionsfilter (Marburg, Frankfurt): Links erscheinen sofort ohne Spinner; Auswahl, Aktiv-Zustand, Hydration-Warnungen.
+- Kacheln mit Zahl- oder Jahresanimation: Fahrgäste, Hitzebelastung (Startwert der Zählanimation), Klimaentwicklung (Jahresschleife), Stadtradeln-Vergleich (Wechsel, Fortschrittskreis).
+- Diagramm-Legenden: Sichtbarkeit beim Wechsel der Datenquelle.
+- Marburg: `ContentImage` mit und ohne Maße, `ToggleGroup` auf schmalen Bildschirmen, Sonnenzeiten, Antriebsarten („Alle Jahre“).
+- Remscheid: Menü im Header (Startseite offen, Unterseiten zu).
+- Luftqualität: Bei leerer Messreihe steht jetzt „unbekannt“ statt des letzten Werts.
 
 ## Richtung
 
@@ -118,7 +137,7 @@ Die Bibliothek ist laut README „kein allgemeiner Statamic-Client", sondern die
 
 S1, S2, S5 (Validierung), S6, S9 und der `downloadFile`-Fehler. Keine API-Änderung, die Apps aktualisieren nur die Version. Danach Secrets tauschen, `/api/revalidate` in Aschaffenburg und Remscheid absichern oder entfernen.
 
-**Stand 08.12.2026: 1.13.1 ist veröffentlicht und in allen vier Apps eingetragen (`^1.13.1`), aber noch nicht committet und nicht ausgerollt.** Weil kein Reverse-Proxy vor den Live-Systemen steht, war S1 dort direkt erreichbar. Deshalb: zeitnah ausrollen, danach `API_SECRET` und `PASSWORD` tauschen und die Access-Logs auf Anfragen an `/download/` mit `%2F` oder `..` prüfen.
+**Stand 09.12.2026: 1.13.1 ist veröffentlicht und in allen vier Apps committet (`^1.13.1`), aber noch nicht gepusht und nicht ausgerollt.** Weil kein Reverse-Proxy vor den Live-Systemen steht, war S1 dort direkt erreichbar. Deshalb: zeitnah ausrollen, danach `API_SECRET` und `PASSWORD` tauschen und die Access-Logs auf Anfragen an `/download/` mit `%2F` oder `..` prüfen.
 
 | Befund | Umsetzung                                                                                                                                                                                                                                                                                                                |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -133,7 +152,7 @@ Die Prüfungen liegen in `utils/filesystem.ts` (`isSafeSegment`, `isSafeSiteId`,
 
 ### Phase 1: Einbindung verkleinern (1.14)
 
-Ohne API-Bruch, Aufwand geschätzt (S = Stunden, M = ein bis zwei Tage). ✅ = im Code umgesetzt und getestet, noch nicht committet oder veröffentlicht (Stand 08.12.2026):
+Ohne API-Bruch, Aufwand geschätzt (S = Stunden, M = ein bis zwei Tage). ✅ = umgesetzt, getestet und auf dem Branch `feat/v1.14` als Version 1.14.0 committet, noch nicht gemergt und nicht veröffentlicht (Stand 09.12.2026):
 
 | Punkt                                                                                                                              | Aufwand |
 | ---------------------------------------------------------------------------------------------------------------------------------- | ------- |
@@ -151,7 +170,7 @@ Ohne API-Bruch, Aufwand geschätzt (S = Stunden, M = ein bis zwei Tage). ✅ = i
 | ✅ Vitest für Pfad-Wächter und reine Funktionen, Action für Lint, Typecheck, Tests                                                 | M       |
 | ✅ `docs/routing.md`: Matcher und neue Routen                                                                                      | S       |
 
-Apps (Reihenfolge: Remscheid, dann Frankfurt und Marburg, Aschaffenburg mit seinem Arbeitsstand): Route-Dateien auf die Re-Exporte umstellen ([Routing](routing.md#fertige-routen)), `cli/flush.ts` und `/api/revalidate` entfernen, Marburg-`ContentImage` durch die Paket-Version ersetzen, Remscheid auf `createProxy()` umstellen, Dockerfiles auf Node 22.
+Apps (Reihenfolge: Remscheid, dann Frankfurt und Marburg, Aschaffenburg mit seinem Arbeitsstand): Route-Dateien auf die Re-Exporte umstellen ([Routing](routing.md#fertige-routen)), `cli/flush.ts` und `/api/revalidate` entfernen, Marburg-`ContentImage` durch die Paket-Version ersetzen, Remscheid auf `createProxy()` umstellen. Die Dockerfiles stehen bereits auf Node 22.
 
 Parallel in `sdd-statamic-core` (eigenes Release): Flush-Secret als `Authorization: Bearer` senden. Umgesetzt im Branch `feat/flush-secret-header` des Addons, noch nicht veröffentlicht. Für Frontends vor 1.14 gibt es dort den Schalter `SMART_DATA_DASHBOARD_FLUSH_SECRET_IN_QUERY=true`. Reihenfolge beim Ausrollen: erst die Apps auf 1.14 (nehmen beide Formen an), dann das Addon. `API_PASSWORD` im CMS erst setzen, wenn die jeweilige App 1.14 hat und `CMS_API_PASSWORD` kennt.
 
@@ -164,7 +183,7 @@ Hinweise zu den drei Sicherheitspunkten:
 - **Umfang:** 1.14 enthält alle Punkte in einem Release (entschieden am 08.12.2026). Es wird nicht in 1.14 und 1.15 geteilt.
 - **Verhaltensänderungen in 1.14:** CMS-Anfragen prüfen Zertifikate. Die Dateidownloads beim Flush und der Zugriff auf `/api/cache` taten das schon vorher, der Schalter betrifft nur die JSON-Anfragen an das CMS. Der Rückgabewert von `moveTemporaryFolder` wird ausgewertet: Scheitert das Veröffentlichen, meldet der Flush einen Fehler statt Erfolg.
 
-Nicht Teil von 1.14: ESLint Flat Config und TypeScript 6 in Marburg und Frankfurt. Das sind eigene Vorhaben je App und sollten kein Bibliotheks-Release aufhalten. Tailwind 4 ist dort auf `develop` committet (Stand 09.12.2026), Marburg hat dabei die Fokus-Stile von Remscheid bekommen. Offen ist die Sichtprüfung im Browser.
+Nicht Teil von 1.14, aber unabhängig davon erledigt: Tailwind 4, ESLint Flat Config und TypeScript 6 in Marburg und Frankfurt sowie die einheitliche Toolchain aller vier Apps (Stand 09.12.2026, siehe [Toolchain der Apps](#toolchain-der-apps)). Marburg hat dabei die Fokus-Stile von Remscheid bekommen. Offen ist die Sichtprüfung im Browser.
 
 ### Phase 2: Aufräumen (2.0)
 
@@ -173,8 +192,8 @@ Getrennte Einstiegspunkte, direkter Dateizugriff auf dem Server, `getConfig()` m
 ### Phase 3: Dashboard-Baukasten
 
 - Paket für gemeinsame UI (Arbeitstitel `@schleegleixner/sdd-ui`): Standard-Kacheln, Basis-Kachel, Chart-Hülle, Layout-Teile, Theming über CSS-Variablen. Start mit den 94 identischen Dateien, dann die auseinandergelaufenen Kacheln einzeln zusammenführen.
-- Projektvorlage mit Proxy, Routen, PWA, Dockerfile, ESLint- und TypeScript-Konfiguration. Vorlage ist `sdd-remscheid-app` (entschieden am 08.12.2026). Vorher dort aufräumen: `proxy.ts` auf `createProxy()` umstellen und den Debug-Log entfernen, Dockerfile auf Node 22, `/api/revalidate` entfernen, Versionsbereich der Bibliothek anheben.
-- Voraussetzung: Monorepo oder zumindest gemeinsame Konfigurationspakete, sonst laufen die Stände wieder auseinander.
+- Projektvorlage mit Proxy, Routen, PWA, Dockerfile, ESLint- und TypeScript-Konfiguration. Vorlage ist `sdd-remscheid-app` (entschieden am 08.12.2026). Vorher dort aufräumen: `proxy.ts` auf `createProxy()` umstellen und den Debug-Log entfernen, `/api/revalidate` entfernen. Dockerfile (Node 22), Versionsbereich der Bibliothek und Toolchain sind erledigt (09.12.2026).
+- Voraussetzung: Monorepo oder zumindest gemeinsame Konfigurationspakete, sonst laufen die Stände wieder auseinander. Die Toolchain-Dateien sind heute bytegleich kopiert; ein gemeinsames Konfigurationspaket wäre der erste Schritt dorthin.
 
 ### Ideen für danach
 
@@ -205,4 +224,5 @@ Nicht priorisiert, zur Diskussion:
 
 1. Wer tauscht die Secrets auf den vier Live-Systemen, und wann? Das hängt am Ausrollen von 1.13.1.
 2. Sollen Access-Logs auf den Servern eingeschaltet werden, und wie lange werden sie aufbewahrt?
-3. Neben den vier Apps liegt `sdd-nuernberg-app` (Bibliothek `^1.12.0`, letzter Commit 02.09.2026). Ist sie live, und gehört sie in diese Planung? Falls ja, braucht auch sie 1.13.1.
+3. Soll künftig per Docker ausgerollt werden? Dann das Image einmal bauen und auf einem Testsystem starten, bevor es live geht.
+4. Neben den vier Apps liegt `sdd-nuernberg-app` (Bibliothek `^1.12.0`, letzter Commit 02.09.2026). Ist sie live, und gehört sie in diese Planung? Falls ja, braucht auch sie 1.13.1.

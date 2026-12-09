@@ -4,48 +4,45 @@ Stand 09.12.2026. Planung für `@schleegleixner/react-statamic-api`, das CMS-Add
 
 ## Stand
 
-| Baustein                      | Veröffentlicht | Lokal fertig                                 | Offen                                 |
-| ----------------------------- | -------------- | -------------------------------------------- | ------------------------------------- |
-| Bibliothek                    | 1.13.1         | 1.14.0 auf `feat/v1.14`                      | mergen, veröffentlichen, taggen       |
-| Addon `sdd-statamic-core`     | 1.6.5          | 1.7.0 auf `feat/flush-secret-header`         | mergen, taggen                        |
-| Remscheid, Marburg, Frankfurt | –              | `develop`: Bibliothek 1.13.1, neue Toolchain | pushen, auf 1.14 umstellen, ausrollen |
-| Aschaffenburg (Arbeitsstand)  | –              | `feat/unified-topics`: wie oben              | folgt mit eigenem Zeitplan            |
+| Baustein                      | Veröffentlicht | Live                                 | Offen                          |
+| ----------------------------- | -------------- | ------------------------------------ | ------------------------------ |
+| Bibliothek                    | 1.14.0         | –                                    | –                              |
+| Addon `sdd-statamic-core`     | 1.7.1          | –                                    | –                              |
+| Remscheid, Marburg, Frankfurt | `main`         | seit 09.12.2026: 1.14.0, Addon 1.7.1 | Sichtprüfung, Secrets tauschen |
+| Aschaffenburg (Arbeitsstand)  | –              | –                                    | folgt mit eigenem Zeitplan     |
 
-Nichts davon ist gepusht. Live läuft überall noch der Stand vor 1.13.1; vor den Systemen steht kein Reverse-Proxy.
+Bei Remscheid, Marburg und Frankfurt ist die CMS-API seit dem 09.12.2026 geschlossen (`API_PASSWORD` im CMS, `CMS_API_PASSWORD` in der App, je Projekt ein eigener Wert). Das Status-Widget meldet überall „online" und „gesichert". Vor den Systemen steht kein Reverse-Proxy.
 
-**Die Apps sind gleich in:** Bibliothek `^1.13.1`, Next 16.4.6, Tailwind 4, TypeScript 6, ESLint 10 (Flat Config, 0 Fehler, 0 Warnungen), Git-Hooks (lint-staged, commitlint), `Dockerfile` (Node 22), `tsconfig.json`, `.nvmrc`. Die Konfigurationsdateien sind bytegleich.
+**Die Apps sind gleich in:** Bibliothek `^1.14.0` (Aschaffenburg lokal, noch nicht committet), fertige Routen und Flush-CLI aus dem Paket, `createProxy()`, Next 16.4.6, Tailwind 4, TypeScript 6, ESLint 10 (Flat Config, 0 Fehler, 0 Warnungen), Git-Hooks (lint-staged, commitlint), `Dockerfile` (Node 22), `tsconfig.json`, `.nvmrc`.
 
 **Die Apps unterscheiden sich noch in:**
 
-| Stelle            | Aschaffenburg     | Marburg            | Remscheid                      | Frankfurt          |
-| ----------------- | ----------------- | ------------------ | ------------------------------ | ------------------ |
-| `proxy.ts`        | `createProxy()`   | `createProxy()`    | eigene ältere Kopie, Debug-Log | `createProxy()`    |
-| `/api/revalidate` | vorhanden (offen) | –                  | vorhanden (offen)              | –                  |
-| Skript `flush`    | holt vom CMS      | löscht Ordner      | löscht Ordner                  | fehlt              |
-| Icon-Route        | `IconFactory`     | eigene Icon-Quelle | eigene Icon-Quelle             | eigene Icon-Quelle |
-| `ContentImage`    | Paket             | eigene Kopie       | Paket                          | Paket              |
+| Stelle            | Aschaffenburg     | Marburg            | Remscheid          | Frankfurt          |
+| ----------------- | ----------------- | ------------------ | ------------------ | ------------------ |
+| `/api/revalidate` | vorhanden (offen) | –                  | –                  | –                  |
+| Icon-Route        | `IconFactory`     | eigene Icon-Quelle | eigene Icon-Quelle | eigene Icon-Quelle |
+| `ContentImage`    | Paket             | eigene Kopie       | Paket              | Paket              |
 
-Alle vier haben noch eigene Route-Dateien und eine Kopie der Flush-CLI. Beides entfällt mit der Umstellung auf 1.14.
+**Betrieb (Server `forge`):**
+
+- Remscheid läuft mit zwei pm2-Instanzen. Login-Limit, Flush-Sperre und das Leeren des Next-Caches gelten je Prozess. Zeigt eine Instanz nach „Dashboard aktualisieren" alten Stand, auf eine Instanz umstellen.
+- Bei Remscheid und Frankfurt kopiert der Deploy die `.env` aus dem Site-Ordner ins Release. Änderungen gehören in die Datei im Site-Ordner.
+- Marburg und Frankfurt starten mit `next start`, obwohl `output: standalone` gesetzt ist. Next warnt beim Start davor.
+- Die nginx-Access-Logs der Sites sind abgeschaltet. Fremde Abnehmer der CMS-API ließen sich vor dem Schließen deshalb nicht ausschließen.
 
 ## Bis zum Jahreswechsel
 
-Ziel: Remscheid, Marburg und Frankfurt laufen auf 1.14 und 1.7.0, keine API ist mehr offen. Die Reihenfolge ist wichtig: 1.14 nimmt beide Formen des Flush-Secrets an, ältere Frontends nur die alte.
+Erledigt am 09.12.2026: Bibliothek 1.14.0 und Addon 1.7.1 veröffentlicht, die drei Apps umgestellt und ausgerollt, die CMS aktualisiert, die APIs geschlossen, Kontrolle über das Status-Widget.
 
-1. **Bibliothek 1.14.0 veröffentlichen:** `feat/v1.14` mergen, `npm publish`, Tag `v1.14.0`.
-2. **Apps auf 1.14 umstellen**, zuerst Remscheid als Vorlage, dann Frankfurt und Marburg:
-   - Route-Dateien durch die [fertigen Routen](routing.md#fertige-routen) ersetzen, `app/api/health/route.ts` ergänzen.
-   - `cli/flush.ts` und `/api/revalidate` entfernen, Skript `flush` vereinheitlichen.
-   - Remscheid: `proxy.ts` auf `createProxy()` umstellen. Marburg: eigene `ContentImage` durch die des Pakets ersetzen.
-   - `.env.example` angleichen (`CMS_API_PASSWORD`, `SET_*`).
-3. **Sichtprüfung im Browser** mit Blick in die Konsole, siehe [Prüfliste](#prüfliste-browser). Danach pushen und ausrollen.
-4. **Addon 1.7.0 veröffentlichen** und in den CMS-Projekten aktualisieren. Erst jetzt, sonst scheitert der Flush an Frontends vor 1.14 (Ausweg: `SMART_DATA_DASHBOARD_FLUSH_SECRET_IN_QUERY=true`).
-5. **APIs schließen**, je Installation: erst `CMS_API_PASSWORD` in der App setzen, dann `API_PASSWORD` im CMS. Vorher prüfen, dass das Zertifikat des CMS gültig ist (1.14 prüft TLS).
-6. **Secrets tauschen:** alle Werte aus den `.env`-Dateien, nicht nur `API_SECRET` und `PASSWORD`. Die Lücke S1 war direkt erreichbar, und es gibt keine Access-Logs, die eine Ausnutzung ausschließen.
-7. **Kontrolle:** Das Status-Widget im CMS zeigt „Verbunden", den Stand je Site und keine Warnung mehr.
+Offen:
+
+1. **Sichtprüfung im Browser** mit Blick in die Konsole, siehe [Prüfliste](#prüfliste-browser).
+2. **„Dashboard aktualisieren" testen**, je Projekt einmal aus dem CMS. Seit dem Ausrollen lief noch kein Flush.
+3. **Secrets tauschen:** alle Werte aus den `.env`-Dateien, nicht nur `API_SECRET` und `PASSWORD`. Die Lücke S1 war direkt erreichbar, und es gibt keine Access-Logs, die eine Ausnutzung ausschließen.
 
 ## Schutz der Schnittstellen
 
-Nach Schritt 5 gilt:
+Es gilt:
 
 | Schnittstelle                                     | Schutz                                                                               |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------ |

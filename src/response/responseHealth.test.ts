@@ -2,6 +2,7 @@ import fs from 'fs'
 import { describe, expect, it } from 'vitest'
 import responseHealth from './responseHealth'
 import { version } from '../version'
+import { hmacSha256Hex } from '../utils/hmac'
 import { useTemporaryCache } from '../test/cache'
 import { useEnv } from '../test/env'
 
@@ -76,7 +77,11 @@ describe('responseHealth', () => {
     const text = await (await health('s3cret')).text()
     const body = JSON.parse(text)
 
-    expect(body.config).toEqual({ cms_api_password: true, insecure_tls: false })
+    expect(body.config).toEqual({
+      cms_api_password: true,
+      cms_api_password_proof: hmacSha256Hex('s3cret', 'cms-pass'),
+      insecure_tls: false,
+    })
     expect(body.sites[0].password_protected).toBe(true)
     expect(text).not.toContain('cms-pass')
     expect(text).not.toContain('s3cret')

@@ -67,13 +67,17 @@ Bild- und Icon-Route importieren `sharp` selbst; das Paket ist Peer-Dependency.
       "password_protected": false
     }
   ],
-  "config": { "cms_api_password": true, "insecure_tls": false }
+  "config": {
+    "cms_api_password": true,
+    "cms_api_password_proof": "9f2c…",
+    "insecure_tls": false
+  }
 }
 ```
 
 - `status` ist `degraded`, sobald einer Site aus `SITE_IDS` der Cache fehlt.
 - `release` und `updated_at` stammen vom letzten Flush. Ohne Release-Angabe (CLI, älteres CMS) steht in `updated_at` die Änderungszeit des Cache-Ordners.
-- `config` nennt nur, ob etwas gesetzt ist, nie die Werte.
+- `config` nennt nur, ob etwas gesetzt ist, nie die Werte. `cms_api_password_proof` ist ein HMAC-SHA256 des CMS-Passworts mit `API_SECRET` als Schlüssel. Damit prüft das CMS, ob beide Seiten dasselbe Passwort haben.
 
 ## Passwortschutz
 

@@ -10,6 +10,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import { checkSecret } from '../utils/api';
 import { getRequestSecret } from '../utils/secret';
 import { isProtected } from '../utils/auth';
+import { hmacSha256Hex } from '../utils/hmac';
 import { readReleaseInfo } from '../lib/incremental';
 import { version } from '../version';
 const json = (body, status) => new Response(JSON.stringify(body), {
@@ -24,10 +25,11 @@ const json = (body, status) => new Response(JSON.stringify(body), {
 // answer describes the setup.
 export default function responseHealth(req) {
     return __awaiter(this, void 0, void 0, function* () {
-        var _a, _b;
+        var _a, _b, _c;
         if (!checkSecret(getRequestSecret(req))) {
             return json({ message: 'Unauthorized' }, 401);
         }
+        const cms_api_password = process.env.CMS_API_PASSWORD;
         const sites = ((_b = (_a = process.env.SITE_IDS) === null || _a === void 0 ? void 0 : _a.split(',')) !== null && _b !== void 0 ? _b : ['default']).map(site_id => {
             var _a, _b;
             const info = readReleaseInfo(site_id);
@@ -45,7 +47,12 @@ export default function responseHealth(req) {
             time: new Date().toISOString(),
             sites,
             config: {
-                cms_api_password: !!process.env.CMS_API_PASSWORD,
+                cms_api_password: !!cms_api_password,
+                // lets the CMS check that both sides hold the same API password
+                // without the password leaving the app
+                cms_api_password_proof: cms_api_password
+                    ? hmacSha256Hex((_c = process.env.API_SECRET) !== null && _c !== void 0 ? _c : '', cms_api_password)
+                    : null,
                 insecure_tls: process.env.CMS_INSECURE_TLS === 'true',
             },
         }, 200);

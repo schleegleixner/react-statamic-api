@@ -41,6 +41,7 @@ describe('responseHealth', () => {
     expect(response.headers.get('cache-control')).toBe('no-store')
     expect(body.status).toBe('degraded')
     expect(body.version).toBe(version)
+    expect(body.api).toBe(2)
     expect(body.sites).toEqual([
       {
         site_id: 'de',

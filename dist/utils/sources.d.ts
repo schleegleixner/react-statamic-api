@@ -1,6 +1,5 @@
-import { PayloadDataType } from '../utils/import';
 import { TileDatasourceType, TilePayloadType } from '../types/tiles';
-import { InputDataType } from '../types/tiles';
+import { InputDataType, SourceRowType } from '../types/tiles';
 export interface DataValue {
     current: number | null;
     previous: number | null;
@@ -15,7 +14,7 @@ export type RowDataType = DataValue & {
     hide_trend: boolean;
 };
 export type RowDataCollection = Record<string, RowDataType>;
-export declare function getTimeline(data: PayloadDataType[], key?: string): number[];
+export declare function getTimeline(data: SourceRowType[], key?: string): number[];
 export declare function getCompiledDatasource(tile_payload: TilePayloadType, datasource_id: string | number): TileDatasourceType | null;
 export declare function getRows(datasource: TileDatasourceType, yearIndex?: number): {
     rows: RowDataCollection;

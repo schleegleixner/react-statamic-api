@@ -1,6 +1,7 @@
 export {
   InputDataType,
   SdgTargetType,
+  SourceRowType,
   TableRowType,
   TileDatasourceType,
   TileDataType,

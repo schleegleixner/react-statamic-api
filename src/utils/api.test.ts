@@ -38,6 +38,16 @@ describe('getCMSHeaders', () => {
     expect(getCMSHeaders('/api/cache')).toEqual({})
   })
 
+  it('follows a CMS configured with http to its https address', () => {
+    vi.stubEnv('SSD_API', 'http://cms.example/api/')
+
+    expect(getCMSHeaders('https://cms.example/api/source-data/a.csv')).toEqual({
+      'X-API-Password': 'pass',
+    })
+    expect(getCMSHeaders('https://cms.example:8443/api/x')).toEqual({})
+    expect(getCMSHeaders('https://other.example/api/x')).toEqual({})
+  })
+
   it('sends nothing without a configured password', () => {
     vi.stubEnv('CMS_API_PASSWORD', '')
 

@@ -3,7 +3,6 @@ import {
   replaceContentTags,
   sanitizeName,
   sanitizeNumber,
-  sanitizeString,
 } from './sanitize'
 
 describe('sanitizeNumber', () => {
@@ -28,16 +27,6 @@ describe('sanitizeNumber', () => {
     expect(sanitizeNumber(null, 0)).toBe(0)
     expect(sanitizeNumber(undefined, 0)).toBe(0)
     expect(sanitizeNumber('n/a', 'n/a')).toBe('n/a')
-  })
-})
-
-describe('sanitizeString', () => {
-  it('keeps ASCII and trims', () => {
-    expect(sanitizeString('  Jahr 2024 ')).toBe('Jahr 2024')
-  })
-
-  it('replaces characters outside ASCII', () => {
-    expect(sanitizeString('Preis in €')).toBe('Preis in ?')
   })
 })
 

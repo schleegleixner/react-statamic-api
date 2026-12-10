@@ -86,6 +86,27 @@ export function prepareTemporaryFolder(temporary_folder, site_id, release) {
     fs.mkdirSync(temp_path, { recursive: true });
     return 'full';
 }
+// Rows the CMS delivers for a source, cached next to their hash.
+const source_data_folder = 'source-data';
+function sourceDataFileName(file_name) {
+    return `${path.basename(file_name)}.json`;
+}
+export function sourceDataPath(site_id, file_name) {
+    return getCachePath(site_id, source_data_folder, sourceDataFileName(file_name));
+}
+// Cached rows of a source, null when there are none.
+export function readSourceData(site_id, file_name) {
+    var _a;
+    try {
+        const json = JSON.parse(fs.readFileSync(sourceDataPath(site_id, file_name), 'utf8'));
+        return Array.isArray(json === null || json === void 0 ? void 0 : json.rows)
+            ? { hash: (_a = toString(json.hash)) !== null && _a !== void 0 ? _a : null, rows: json.rows }
+            : null;
+    }
+    catch (_b) {
+        return null;
+    }
+}
 // File name a download is stored under (see downloadFile).
 export function fileNameFromPath(file_path) {
     return file_path.startsWith('http') ? path.basename(file_path) : file_path;
@@ -118,5 +139,7 @@ export function pruneOrphans(temporary_folder, data) {
     prune(data.tiles, 'content', 'tile', tile => (tile === null || tile === void 0 ? void 0 : tile.tile_id) && `${tile.tile_id}.json`);
     prune(data.pages, 'content', 'page', page => (page === null || page === void 0 ? void 0 : page.slug) && `${page.slug}.json`);
     prune(data.images, 'images', false, image => (image === null || image === void 0 ? void 0 : image.url) && fileNameFromPath(image.url));
-    prune(data.sources, 'source', false, source => (source === null || source === void 0 ? void 0 : source.url) && fileNameFromPath(source.url));
+    // only files a tile offers as download are kept in the cache
+    prune(data.sources, 'source', false, source => (source === null || source === void 0 ? void 0 : source.downloadable) && (source === null || source === void 0 ? void 0 : source.url) && fileNameFromPath(source.url));
+    prune(data.sources, source_data_folder, false, source => (source === null || source === void 0 ? void 0 : source.file_name) && sourceDataFileName(source.file_name));
 }

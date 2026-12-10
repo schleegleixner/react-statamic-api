@@ -27,10 +27,22 @@ export function getCacheEndpoint(url = '') {
 }
 // Whether a URL points at the configured CMS. Credentials are only ever
 // attached to these requests, never to third-party URLs.
+// A CMS configured with http that redirects to https hands out https URLs
+// in its lists (file and data URLs): same host, so they count as well. The
+// other direction (https configured, http URL) would leak the password.
 function isCMSUrl(endpoint) {
     try {
-        return (!!process.env.SSD_API &&
-            new URL(endpoint).origin === new URL(process.env.SSD_API).origin);
+        if (!process.env.SSD_API) {
+            return false;
+        }
+        const url = new URL(endpoint);
+        const cms = new URL(process.env.SSD_API);
+        return (url.origin === cms.origin ||
+            (cms.protocol === 'http:' &&
+                url.protocol === 'https:' &&
+                url.hostname === cms.hostname &&
+                !url.port &&
+                !cms.port));
     }
     catch (_a) {
         return false;

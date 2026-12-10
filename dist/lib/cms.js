@@ -11,12 +11,11 @@ import { readApiCacheFile, writeApiCache, writeBuffer, writeContentCache, } from
 import { fetchFile, fetchJSON, getCMSEndpoint } from '../utils/api';
 import path from 'path';
 import { moveTemporaryFolder, getCachePath, getCachedFilePath, removePath, } from '../utils/filesystem';
-import getDataFile from '../api/getDataFile';
 import { getTimeline } from '../utils/sources';
 import pLimit from 'p-limit';
-import { sanitizeString } from '../utils/sanitize';
 import { getFileContent } from '../response/responseContent';
-import { fileNameFromPath, needsTransfer, prepareTemporaryFolder, pruneOrphans, writeRelease, } from './incremental';
+import { fileNameFromPath, needsTransfer, prepareTemporaryFolder, pruneOrphans, readSourceData, sourceDataPath, writeRelease, } from './incremental';
+import { checkCmsApi } from './contract';
 import { withLock } from './lock';
 function buildFullUrl(url, site_id = 'default') {
     if (!url) {
@@ -30,6 +29,20 @@ function buildFullUrl(url, site_id = 'default') {
 export function fetchFromStatamic(sites_1) {
     return __awaiter(this, arguments, void 0, function* (sites, release = {}) {
         const results = [];
+        const endpoint = getCMSEndpoint();
+        // an incompatible CMS must not replace a working cache
+        const incompatible = yield checkCmsApi();
+        if (incompatible) {
+            // eslint-disable-next-line no-console
+            console.error(`❌ ${incompatible}`);
+            return {
+                message: incompatible,
+                error: incompatible,
+                endpoint,
+                results: [{ name: 'step::contract', success: false, error: incompatible }],
+                success: false,
+            };
+        }
         const rebuild_results = yield rebuildCache(sites, release);
         const rebuild_success = rebuild_results.every(result => result.success === true);
         results.push({
@@ -41,7 +54,6 @@ export function fetchFromStatamic(sites_1) {
         const message = overall_success
             ? `Success! Cache has been flushed and rebuilt.`
             : `Some steps failed. Check the results for more information.`;
-        const endpoint = getCMSEndpoint();
         return { message, endpoint, results, success: overall_success };
     });
 }
@@ -128,7 +140,7 @@ function createPopulatedCollection(temporary_folder_1, collection_id_1) {
             }
         }
         yield Promise.all(collection.map((entry) => __awaiter(this, void 0, void 0, function* () {
-            var _a, _b, _c, _d, _e, _f;
+            var _a, _b, _c, _d, _e, _f, _g;
             // url rewrites (add site_id in front)
             if (entry.url) {
                 entry.site_id = site_id;
@@ -142,33 +154,18 @@ function createPopulatedCollection(temporary_folder_1, collection_id_1) {
             // tiles
             if (entry.tile_id) {
                 entry.content = yield ((_c = getFileContent(temporary_folder, 'content', 'tile', entry.tile_id)) === null || _c === void 0 ? void 0 : _c.payload);
-                if (Array.isArray(entry.content.datasources)) {
-                    entry.content.datasources.forEach((datasource) => {
-                        // sanitize columns
-                        if (Array.isArray(datasource.columns)) {
-                            datasource.columns = datasource.columns.map((column) => sanitizeString(column));
-                        }
-                        // sanitize table_rows keys
-                        if (Array.isArray(datasource.table_rows)) {
-                            datasource.table_rows = datasource.table_rows.map((row) => (Object.assign(Object.assign({}, row), { key: sanitizeString(row.key) })));
-                        }
-                    });
-                }
             }
             // pages
             if (collection_id === 'pages') {
                 entry.content = yield ((_d = getFileContent(temporary_folder, 'content', 'page', entry.slug)) === null || _d === void 0 ? void 0 : _d.payload);
             }
-            // sources
-            if (entry.file_name) {
-                const content = yield getDataFile(entry.file_name, temporary_folder);
+            // sources: the rows come from the CMS as they are
+            if (collection_id === 'sources' && entry.file_name) {
+                const content = (_f = (_e = readSourceData(temporary_folder, entry.file_name)) === null || _e === void 0 ? void 0 : _e.rows) !== null && _f !== void 0 ? _f : [];
                 const timeline = getTimeline(content);
                 entry.content = content;
                 entry.timeline = timeline;
-                entry.entry_count = (_e = timeline.length) !== null && _e !== void 0 ? _e : 0;
-                entry.columns = (_f = entry.columns) === null || _f === void 0 ? void 0 : _f.map((column) => {
-                    return sanitizeString(column);
-                });
+                entry.entry_count = (_g = timeline.length) !== null && _g !== void 0 ? _g : 0;
             }
         })));
         yield writeContentCache(temporary_folder, 'collection', `${collection_id}.populated`, false, collection);
@@ -265,6 +262,19 @@ function downloadFile(temporary_folder, file_path, folder) {
         return writeBuffer(target, content);
     });
 }
+// Store the rows the CMS built from a source file, together with their hash.
+function downloadSourceData(temporary_folder, source) {
+    return __awaiter(this, void 0, void 0, function* () {
+        const target = sourceDataPath(temporary_folder, source.file_name);
+        // see downloadFile: a failed transfer leaves the file missing
+        removePath(target);
+        const payload = yield fetchJSON(source.data_url);
+        if (!Array.isArray(payload === null || payload === void 0 ? void 0 : payload.rows)) {
+            return false;
+        }
+        return writeBuffer(target, Buffer.from(JSON.stringify({ hash: payload.hash, rows: payload.rows })));
+    });
+}
 // rebuild the cache for all sites
 export function rebuildCache(sites_1) {
     return __awaiter(this, arguments, void 0, function* (sites, release = {}) {
@@ -318,7 +328,7 @@ export function rebuildCache(sites_1) {
 // changed or missing, and items that vanished from the lists are removed.
 function fetchForSite(temporary_folder, site_id, changes) {
     return __awaiter(this, void 0, void 0, function* () {
-        var _a, _b;
+        var _a, _b, _c;
         const collections = process.env.SET_COLLECTIONS
             ? process.env.SET_COLLECTIONS.split(',')
             : ['pages', 'sources', 'images', 'tiles'];
@@ -361,13 +371,32 @@ function fetchForSite(temporary_folder, site_id, changes) {
             navigation_handles = (list_payload !== null && list_payload !== void 0 ? list_payload : []).map(({ handle }) => handle);
             yield Promise.all(navigation_handles.map(handle => limit(() => fetchFromRemote(temporary_folder, site_id, 'navigation', handle, undefined, { silentNotFound: true }).then(r => results.push({ name: 'navigation::' + handle, success: !!r })))));
         })));
+        // source files are only cached where a tile offers them as download
         const files = [
             { list: 'images', folder: 'images', key: 'images' },
-            { list: 'sources', folder: 'source', key: 'sources' },
+            {
+                list: 'sources',
+                folder: 'source',
+                key: 'sources',
+                wanted: source => source.downloadable === true,
+            },
         ];
-        files.forEach(({ list, folder, key }) => {
+        ((_c = data.sources) !== null && _c !== void 0 ? _c : [])
+            .filter((source) => {
+            var _a, _b, _c;
+            return !changes ||
+                changes.sources.includes(source.file_name) ||
+                ((_b = (_a = readSourceData(temporary_folder, source.file_name)) === null || _a === void 0 ? void 0 : _a.hash) !== null && _b !== void 0 ? _b : null) !==
+                    ((_c = source.data_hash) !== null && _c !== void 0 ? _c : null);
+        })
+            .forEach((source) => tasks_files.push(limit(() => downloadSourceData(temporary_folder, source).then(r => results.push({
+            name: `source_data::${source.file_name}`,
+            success: r === true,
+        })))));
+        files.forEach(({ list, folder, key, wanted }) => {
             var _a;
             return ((_a = data[list]) !== null && _a !== void 0 ? _a : [])
+                .filter((file) => !wanted || wanted(file))
                 .filter((file) => needsTransfer(changes, key, file.file_name, getCachePath(temporary_folder, folder, fileNameFromPath(file.url))))
                 .forEach((file) => tasks_files.push(limit(() => downloadFile(temporary_folder, file.url, folder).then(r => results.push({
                 name: `${key.slice(0, -1)}::${file.file_name}`,

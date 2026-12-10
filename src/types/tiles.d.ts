@@ -1,3 +1,11 @@
+// A row of a source as the CMS delivers it: numbers are numbers, anything
+// else is text, empty cells are null. `INDEX` holds the index column.
+export type SourceRowType = {
+  [key: string]: string | number | null
+}
+
+// Rows as tiles compute with them. Kept numeric so existing tile code
+// type-checks; text cells exist at runtime, see SourceRowType.
 export type InputDataType = {
   [key: string]: number | null
 }
@@ -38,7 +46,10 @@ export type TileDatasourceType = {
   content: InputDataType[]
   timeline: number[]
   entry_count: number
+  // set on the tile: show the download link
   allow_download: boolean
+  // set by the CMS on the source: the file is available for download
+  downloadable?: boolean
   year_min?: number
   year_max?: number
 }

@@ -12,7 +12,6 @@ import {
   getCachedFilePath,
   removePath,
 } from '../utils/filesystem'
-import getDataFile from '../api/getDataFile'
 import { getTimeline } from '../utils/sources'
 import {
   FlushChanges,
@@ -23,15 +22,17 @@ import {
 } from '../types/cms'
 import { PageMappingType } from '../types/pages'
 import pLimit from 'p-limit'
-import { sanitizeString } from '../utils/sanitize'
 import { getFileContent } from '../response/responseContent'
 import {
   fileNameFromPath,
   needsTransfer,
   prepareTemporaryFolder,
   pruneOrphans,
+  readSourceData,
+  sourceDataPath,
   writeRelease,
 } from './incremental'
+import { checkCmsApi } from './contract'
 import { withLock } from './lock'
 
 function buildFullUrl(
@@ -52,6 +53,22 @@ export async function fetchFromStatamic(
   release: FlushRelease = {},
 ): Promise<ResultType> {
   const results: StepResultType[] = []
+  const endpoint = getCMSEndpoint()
+
+  // an incompatible CMS must not replace a working cache
+  const incompatible = await checkCmsApi()
+
+  if (incompatible) {
+    // eslint-disable-next-line no-console
+    console.error(`❌ ${incompatible}`)
+    return {
+      message: incompatible,
+      error: incompatible,
+      endpoint,
+      results: [{ name: 'step::contract', success: false, error: incompatible }],
+      success: false,
+    }
+  }
 
   const rebuild_results = await rebuildCache(sites, release)
   const rebuild_success = rebuild_results.every(
@@ -68,7 +85,6 @@ export async function fetchFromStatamic(
   const message = overall_success
     ? `Success! Cache has been flushed and rebuilt.`
     : `Some steps failed. Check the results for more information.`
-  const endpoint = getCMSEndpoint()
 
   return { message, endpoint, results, success: overall_success }
 }
@@ -232,23 +248,6 @@ async function createPopulatedCollection(
           'tile',
           entry.tile_id,
         )?.payload
-        if (Array.isArray(entry.content.datasources)) {
-          entry.content.datasources.forEach((datasource: any) => {
-            // sanitize columns
-            if (Array.isArray(datasource.columns)) {
-              datasource.columns = datasource.columns.map((column: any) =>
-                sanitizeString(column),
-              )
-            }
-            // sanitize table_rows keys
-            if (Array.isArray(datasource.table_rows)) {
-              datasource.table_rows = datasource.table_rows.map((row: any) => ({
-                ...row,
-                key: sanitizeString(row.key),
-              }))
-            }
-          })
-        }
       }
 
       // pages
@@ -261,16 +260,14 @@ async function createPopulatedCollection(
         )?.payload
       }
 
-      // sources
-      if (entry.file_name) {
-        const content = await getDataFile(entry.file_name, temporary_folder)
+      // sources: the rows come from the CMS as they are
+      if (collection_id === 'sources' && entry.file_name) {
+        const content =
+          readSourceData(temporary_folder, entry.file_name)?.rows ?? []
         const timeline = getTimeline(content)
         entry.content = content
         entry.timeline = timeline
         entry.entry_count = timeline.length ?? 0
-        entry.columns = entry.columns?.map((column: any) => {
-          return sanitizeString(column)
-        })
       }
     }),
   )
@@ -443,6 +440,26 @@ async function downloadFile(
   }
 
   return writeBuffer(target, content)
+}
+
+// Store the rows the CMS built from a source file, together with their hash.
+async function downloadSourceData(
+  temporary_folder: string,
+  source: { file_name: string; data_url: string },
+): Promise<boolean> {
+  const target = sourceDataPath(temporary_folder, source.file_name)
+  // see downloadFile: a failed transfer leaves the file missing
+  removePath(target)
+  const payload = await fetchJSON(source.data_url)
+
+  if (!Array.isArray(payload?.rows)) {
+    return false
+  }
+
+  return writeBuffer(
+    target,
+    Buffer.from(JSON.stringify({ hash: payload.hash, rows: payload.rows })),
+  )
 }
 
 // rebuild the cache for all sites
@@ -634,13 +651,47 @@ async function fetchForSite(
     }),
   )
 
-  const files: { list: string; folder: string; key: keyof FlushChanges }[] = [
+  // source files are only cached where a tile offers them as download
+  const files: {
+    list: string
+    folder: string
+    key: keyof FlushChanges
+    wanted?: (file: any) => boolean
+  }[] = [
     { list: 'images', folder: 'images', key: 'images' },
-    { list: 'sources', folder: 'source', key: 'sources' },
+    {
+      list: 'sources',
+      folder: 'source',
+      key: 'sources',
+      wanted: source => source.downloadable === true,
+    },
   ]
 
-  files.forEach(({ list, folder, key }) =>
+  // rows of every source; refetched when the CMS reports another state
+  ;(data.sources ?? [])
+    .filter(
+      (source: { file_name: string; data_hash?: string }) =>
+        !changes ||
+        changes.sources.includes(source.file_name) ||
+        (readSourceData(temporary_folder, source.file_name)?.hash ?? null) !==
+          (source.data_hash ?? null),
+    )
+    .forEach((source: { file_name: string; data_url: string }) =>
+      tasks_files.push(
+        limit(() =>
+          downloadSourceData(temporary_folder, source).then(r =>
+            results.push({
+              name: `source_data::${source.file_name}`,
+              success: r === true,
+            }),
+          ),
+        ),
+      ),
+    )
+
+  files.forEach(({ list, folder, key, wanted }) =>
     (data[list] ?? [])
+      .filter((file: any) => !wanted || wanted(file))
       .filter((file: { url: string; file_name: string }) =>
         needsTransfer(
           changes,

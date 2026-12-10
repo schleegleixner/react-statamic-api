@@ -1,7 +1,6 @@
-import { PayloadDataType } from '../utils/import'
 import { getDataSource } from '../utils/payload'
 import { TileDatasourceType, TilePayloadType } from '../types/tiles'
-import { InputDataType, TableRowType } from '../types/tiles'
+import { InputDataType, SourceRowType, TableRowType } from '../types/tiles'
 import { sanitizeNumber } from './sanitize'
 
 export interface DataValue {
@@ -42,7 +41,7 @@ function getMaxDecimals(values: number[]): number {
 }
 
 export function getTimeline(
-  data: PayloadDataType[],
+  data: SourceRowType[],
   key: string = 'INDEX',
 ): number[] {
   if (!Array.isArray(data) || data.length === 0) {

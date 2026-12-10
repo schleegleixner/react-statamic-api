@@ -13,6 +13,7 @@ import { isProtected } from '../utils/auth';
 import { hmacSha256Hex } from '../utils/hmac';
 import { readReleaseInfo } from '../lib/incremental';
 import { version } from '../version';
+import { API_LEVEL } from '../lib/contract';
 const json = (body, status) => new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -44,6 +45,8 @@ export default function responseHealth(req) {
         return json({
             status: sites.every(site => site.cached) ? 'ok' : 'degraded',
             version,
+            // interface level towards the CMS, see lib/contract
+            api: API_LEVEL,
             time: new Date().toISOString(),
             sites,
             config: {

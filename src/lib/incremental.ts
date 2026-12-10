@@ -2,6 +2,7 @@ import fs from 'fs'
 import path from 'path'
 import { getCachePath, getCacheRootPath, removePath } from '../utils/filesystem'
 import { FlushChanges, FlushRelease, RebuildMode } from '../types/cms'
+import { SourceRowType } from '../types/tiles'
 
 const release_file = 'release.json'
 
@@ -115,6 +116,40 @@ export function prepareTemporaryFolder(
   return 'full'
 }
 
+// Rows the CMS delivers for a source, cached next to their hash.
+const source_data_folder = 'source-data'
+
+export interface SourceData {
+  hash: string | null
+  rows: SourceRowType[]
+}
+
+function sourceDataFileName(file_name: string): string {
+  return `${path.basename(file_name)}.json`
+}
+
+export function sourceDataPath(site_id: string, file_name: string): string {
+  return getCachePath(site_id, source_data_folder, sourceDataFileName(file_name))
+}
+
+// Cached rows of a source, null when there are none.
+export function readSourceData(
+  site_id: string,
+  file_name: string,
+): SourceData | null {
+  try {
+    const json = JSON.parse(
+      fs.readFileSync(sourceDataPath(site_id, file_name), 'utf8'),
+    )
+
+    return Array.isArray(json?.rows)
+      ? { hash: toString(json.hash) ?? null, rows: json.rows }
+      : null
+  } catch {
+    return null
+  }
+}
+
 // File name a download is stored under (see downloadFile).
 export function fileNameFromPath(file_path: string): string {
   return file_path.startsWith('http') ? path.basename(file_path) : file_path
@@ -181,10 +216,18 @@ export function pruneOrphans(temporary_folder: string, data: any): void {
     false,
     image => image?.url && fileNameFromPath(image.url),
   )
+  // only files a tile offers as download are kept in the cache
   prune(
     data.sources,
     'source',
     false,
-    source => source?.url && fileNameFromPath(source.url),
+    source =>
+      source?.downloadable && source?.url && fileNameFromPath(source.url),
+  )
+  prune(
+    data.sources,
+    source_data_folder,
+    false,
+    source => source?.file_name && sourceDataFileName(source.file_name),
   )
 }

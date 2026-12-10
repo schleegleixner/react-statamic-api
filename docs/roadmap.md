@@ -11,6 +11,8 @@ Stand 09.12.2026. Planung für `@schleegleixner/react-statamic-api`, das CMS-Add
 | Remscheid, Marburg, Frankfurt | `main`         | seit 09.12.2026: 1.14.0, Addon 1.7.1 | Sichtprüfung, Secrets tauschen |
 | Aschaffenburg (Arbeitsstand)  | –              | –                                    | folgt mit eigenem Zeitplan     |
 
+**Veröffentlicht am 10.12.2026, in keinem Projekt ausgerollt:** Bibliothek 2.0.0 und Addon 2.0.0 (Quelldaten als JSON, API nur mit Passwort, Versionsabgleich). Beide gehören zusammen, ältere Dashboards lehnt das CMS ab. Lokal getestet mit Marburg. Die Umstellung je App beschreibt `docs/migration-quelldaten-json.md` im Addon.
+
 Bei Remscheid, Marburg und Frankfurt ist die CMS-API seit dem 09.12.2026 geschlossen (`API_PASSWORD` im CMS, `CMS_API_PASSWORD` in der App, je Projekt ein eigener Wert). Das Status-Widget meldet überall „online" und „gesichert". Vor den Systemen steht kein Reverse-Proxy.
 
 **Die Apps sind gleich in:** Bibliothek `^1.14.0` (Aschaffenburg lokal, noch nicht committet), fertige Routen und Flush-CLI aus dem Paket, `createProxy()`, Next 16.4.6, Tailwind 4, TypeScript 6, ESLint 10 (Flat Config, 0 Fehler, 0 Warnungen), Git-Hooks (lint-staged, commitlint), `Dockerfile` (Node 22), `tsconfig.json`, `.nvmrc`.
@@ -96,11 +98,11 @@ Ungetestet ist außerdem das `Dockerfile`: Lokal ist kein Docker installiert, li
 
 ## Danach
 
-**2.0: Aufräumen** (mit Migrationsleitfaden)
+**3.0: Aufräumen** (mit Migrationsleitfaden; ursprünglich als 2.0 geplant, 2.0.0 brachte stattdessen die Quelldaten als JSON)
 
 - Getrennte Einstiegspunkte `/server`, `/client`, `/pwa`. Server-Komponenten lesen den Cache direkt von der Platte statt über `fetch` gegen `/api/cache`; damit entfällt der interne Auth-Header.
 - Typisiertes `getConfig()` mit Prüfung beim Start, aufgeräumte Variablennamen (`SSD_API`, `SET_GLOBAL`), alte Namen eine Version lang als Alias.
-- Zod-Schemas für CMS-Antworten und Flush-Body, versionierter Vertrag mit dem Addon.
+- Zod-Schemas für CMS-Antworten und Flush-Body. Den versionierten Vertrag mit dem Addon gibt es seit 2.0.0 als Schnittstellen-Stufe (`/api/version`, `api` in der Health-Antwort).
 - Live-Routen und ihre Lebensdauer serverseitig registrieren, der Client nennt nur den Schlüssel.
 - Bilder: WebP/AVIF nach `Accept`, Version in der URL, abgeleitete Größen außerhalb des Versionsordners.
 - Übersetzungen als echter Context, feste Texte und Klassen aus `PasswordForm` lösen.

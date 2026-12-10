@@ -56,7 +56,8 @@ Bild- und Icon-Route importieren `sharp` selbst; das Paket ist Peer-Dependency.
 ```json
 {
   "status": "ok",
-  "version": "1.14.0",
+  "version": "2.0.0",
+  "api": 2,
   "time": "2026-12-09T11:00:00.000Z",
   "sites": [
     {
@@ -76,6 +77,7 @@ Bild- und Icon-Route importieren `sharp` selbst; das Paket ist Peer-Dependency.
 ```
 
 - `status` ist `degraded`, sobald einer Site aus `SITE_IDS` der Cache fehlt.
+- `api` ist die Schnittstellen-Stufe der Bibliothek. Das CMS löst ab `sdd-statamic-core` 2.0.0 nur bei Stufe 2 oder höher einen Flush aus.
 - `release` und `updated_at` stammen vom letzten Flush. Ohne Release-Angabe (CLI, älteres CMS) steht in `updated_at` die Änderungszeit des Cache-Ordners.
 - `config` nennt nur, ob etwas gesetzt ist, nie die Werte. `cms_api_password_proof` ist ein HMAC-SHA256 des CMS-Passworts mit `API_SECRET` als Schlüssel. Damit prüft das CMS, ob beide Seiten dasselbe Passwort haben.
 

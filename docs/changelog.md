@@ -1,5 +1,35 @@
 # Änderungen
 
+## 2.0.0
+
+Das CMS wertet die Quelldateien aus, die Bibliothek übernimmt die Zeilen als JSON. Verlangt `sdd-statamic-core` ab 2.0.0. Die Umstellung eines Dashboards beschreibt die Migrationsanleitung im Addon (`docs/migration-quelldaten-json.md`).
+
+### Neu
+
+- **Zeilen vom CMS:** Der Flush lädt je Quelle die Zeilen von `data_url` (`/api/source-data/{file_name}`) und setzt sie unverändert als `content`. Neu geladen wird, wenn die Quelle als geändert gemeldet ist oder ihr `data_hash` vom Cache abweicht.
+- **`downloadable`:** Jede Quelle und jede Datenquelle einer Kachel trägt die Markierung des CMS, ob die Datei heruntergeladen werden darf.
+- **Dateien nur bei Freigabe:** Der Flush legt eine Quelldatei nur in den Cache, wenn sie `downloadable` ist, und entfernt Dateien, deren Freigabe entfallen ist. `/download` liefert damit nur noch freigegebene Dateien.
+- **Versionsabgleich:** Vor jedem Flush fragt die Bibliothek `/api/version` ab. Passt die Schnittstellen-Stufe des CMS nicht, bricht der Flush mit einer Meldung ab, der bestehende Cache bleibt. Die Health-Route meldet die eigene Stufe als `api`.
+- Typ `SourceRowType` für eine Zeile, wie das CMS sie liefert.
+
+### Geändert
+
+- Schlüssel in `content`, `columns` und `table_rows[].key` entsprechen den Spaltennamen der Datei. Umlaute und Sonderzeichen werden nicht mehr durch `?` ersetzt.
+- Zahlen, Index und leere Zellen kommen so an, wie das CMS sie auswertet. Die Regeln stehen im Addon unter `docs/datenquellen.md`.
+- `content`, `timeline` und `entry_count` setzt der Flush nur noch an Einträgen der Collection `sources`.
+
+### Entfernt
+
+- `readCSV`, `readJSON`, `normalizeHeaders`, `filterValidEntries`, `getDataFile`, `findDataFile` und `sanitizeString`.
+- Abhängigkeit `papaparse`.
+- Lokale Datendateien im Cache-Ordner `data` als Ersatz für eine Quelle.
+
+### Beim Update beachten
+
+1. **Zusammen mit dem CMS:** `sdd-statamic-core` 2.0.0 muss laufen, sonst scheitert der Flush. Umgekehrt löst das CMS ab 2.0.0 für Dashboards mit Bibliothek 1.x keinen Flush mehr aus und gibt Quelldateien nur noch mit Download-Freigabe heraus. Beide Seiten direkt nacheinander aktualisieren.
+2. **Kacheln prüfen:** `php artisan sdd:sources-compare` im CMS listet je Quelle, welche Schlüssel und Werte sich ändern. Schlüssel mit `?` im Code der App ersetzen.
+3. **Aufräumen:** `papaparse` und `csv-loader` aus der App entfernen.
+
 ## 1.14.0
 
 Sicherheits- und Aufräum-Release. Die Schnittstelle bleibt kompatibel; was sich im Verhalten ändert, steht unter [Beim Update beachten](#beim-update-beachten).
